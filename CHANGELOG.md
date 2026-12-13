@@ -8,6 +8,9 @@ This history follows the development stages and preview milestones rather than i
 - Introduced official version branding and removed preview labels.
 - Updated README, installation instructions and cache version.
 - Preserved the approved interface.
+- Added 12 selectable colour themes with previews and persistent local preferences.
+- Added local server build and source-folder identification.
+- User confirmed theme switching works in an incognito browser; stale normal-browser cache remains a known issue.
 - Prepared development branch for publication; main branch release awaits approval.
 - Browser, physical-device, offline and real fitness-export verification remain outstanding.
 
