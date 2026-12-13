@@ -15,3 +15,36 @@ body{max-width:1320px}#nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px
 .visual-choice{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}.visual-choice select{width:auto}.dual-visual [hidden]{display:none!important}.dual-visual.show-both .exercise-diagram{margin-top:10px}.dual-visual.show-both .exercise-photo:before,.dual-visual.show-both .exercise-diagram:before{display:block;font-size:12px;color:var(--accent);margin:6px 0}.dual-visual.show-both .exercise-photo:before{content:'Photographs'}.dual-visual.show-both .exercise-diagram:before{content:'Diagrams'}
 /* Workout entry redesign */
 #workoutHub{margin-top:24px;scroll-margin-top:150px}#workoutHub [hidden]{display:none!important}.wo-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}.wo-heading h2{margin:4px 0;font-size:28px}.wo-heading p{margin:0;opacity:.75}.wo-heading small{letter-spacing:.14em;font-size:11px;color:var(--accent)}.wo-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}.wo-tabs button{min-height:56px;background:var(--tile);border:1px solid #46534f;font-weight:600;color:inherit}.wo-tabs button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);box-shadow:inset 0 -2px var(--accent)}.wo-group,.wo-import{background:var(--tile);border-radius:14px;padding:18px;margin:12px 0}.wo-group h4,.wo-import h4{margin:0 0 12px;color:var(--accent);font-size:15px}.wo-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.wo-fields label,.wo-group label,.wo-import label{font-size:13px;margin:0 0 8px}.wo-group input,.wo-group select,.wo-group textarea,.wo-import input,.wo-import select{display:block;width:100%;margin-top:5px;min-height:44px}.wo-group textarea{min-height:90px}.wo-actions{display:flex;gap:10px;flex-wrap:wrap}.wo-actions button{flex:1;min-height:48px}.wo-actions #woSave{background:var(--accent);color:#142019;border-color:transparent;font-weight:700}.wo-pace:empty{display:none}.wo-pace{padding:12px;border-left:3px solid var(--accent);background:var(--tile)}.wo-history-title{margin-top:32px}#woHistory{display:grid;gap:10px}#woHistory article button{margin:4px 8px 0 0}#woHistory article h4{margin:0 0 6px}#woViewer svg{max-height:none}#woBulkPreview{overflow-wrap:anywhere}@media(max-width:520px){.wo-tabs button{font-size:12px;padding:8px 4px}.wo-group,.wo-import{padding:12px}.wo-fields{gap:8px}.wo-fields input,.wo-fields select{min-width:0;font-size:14px}.wo-actions{flex-direction:column}}
+
+/* 8.3: responsive touch layout; desktop appearance retained */
+@media (max-width:760px){
+ main,section,.tile,.metrics article,.wo-group,.wo-import,.exercise-card{min-width:0}
+ .brand-header>div{min-width:0}
+ .brand-header img{flex-shrink:0}
+ #nav a{min-height:64px;touch-action:manipulation}
+ button,select,input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea{min-height:44px;font-size:16px}
+ button{touch-action:manipulation}
+ input[type=file]{width:100%}
+ #weatherPreset,#city{width:100%}
+ #weather label>button{margin-top:6px}
+ .table-scroll{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ .forecast{scroll-snap-type:x proximity}
+ .forecast article{scroll-snap-align:start}
+ .wo-fields input,.wo-fields select{font-size:16px}
+ #strengthCards{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+ .metrics article{padding:12px}
+ .metrics strong{font-size:clamp(18px,4.5vw,25px)}
+ #overviewStats strong{font-size:clamp(17px,4.3vw,24px)}
+ #workoutHub{scroll-margin-top:185px}
+}
+@media (max-width:420px){
+ .wo-fields{grid-template-columns:minmax(0,1fr)}
+ .wo-tabs button{font-size:12px;overflow-wrap:anywhere}
+ #nav{padding:6px;gap:4px}
+ #nav a{font-size:10px;line-height:1.3;min-height:58px}
+ .exercise-card dl{grid-template-columns:minmax(0,90px) minmax(0,1fr)}
+ .pose-pair figure{min-width:0;padding:4px}
+ #overviewStats article{padding:10px}
+}
+@media (max-width:760px) and (max-height:500px){#nav{position:static}section,#workoutHub{scroll-margin-top:12px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
