@@ -104,6 +104,32 @@ function validPreference(k,v){
  if(k==='argus-waterGoal')return v===''||(Number.isFinite(Number(v))&&Number(v)>0&&Number(v)<=5000);
  return true;
 }
+const prefAutoLabel=document.createElement('label');prefAutoLabel.innerHTML='<input type="checkbox" style="width:auto"> Automatically sync preferences on this device';prefPanel.prepend(prefAutoLabel);const prefAuto=prefAutoLabel.querySelector('input');
+let prefTimer,prefBusy=false,prefBaseline=null,prefRemote=null;
+const prefOpt=()=> 'account-pref-auto:'+activeUser?.id;
+function prefSnapshot(){const p={};for(const k of prefKeys){const v=localStorage.getItem(k);if(v!==null){if(!validPreference(k,v))throw Error('Invalid preference: '+k);p[k]=v;}}return p;}
+const prefEqual=(a,b)=>JSON.stringify(Object.entries(a||{}).sort())===JSON.stringify(Object.entries(b||{}).sort());
+async function autoPreferences(){
+ const user=activeUser,epoch=profileEpoch;if(!user||recovery||!prefAuto.checked||prefBusy||!navigator.onLine)return;
+ prefBusy=true;
+ try{
+ const local=prefSnapshot();
+ const {data,error}=await client.from('argus_preferences').select('payload,updated_at').eq('user_id',user.id).maybeSingle();if(error)throw error;if(epoch!==profileEpoch||!prefAuto.checked)return;
+ const remote=data?.payload||{};if(!Object.entries(remote).every(([k,v])=>prefKeys.includes(k)&&validPreference(k,v)))throw Error('Invalid cloud preferences');
+ if(!prefEqual(local,prefSnapshot()))return;
+ if(prefBaseline===null){prefBaseline=local;prefRemote=remote;if(data&&!prefEqual(local,remote)){prefStatus.textContent='Cloud and local preferences differ. Choose Save or Restore manually before automatic sync.';prefAuto.checked=false;localStorage.setItem(prefOpt(),'no');return;}}
+ if(!prefEqual(remote,prefRemote)){prefStatus.textContent='Cloud preferences changed on another device. Restore or save manually to resolve.';prefAuto.checked=false;localStorage.setItem(prefOpt(),'no');return;}
+ if(!data||!prefEqual(local,prefBaseline)){
+ const updated_at=new Date().toISOString();
+ const result=data?await client.from('argus_preferences').update({payload:local,updated_at}).eq('user_id',user.id).eq('updated_at',data.updated_at).select('user_id'):await client.from('argus_preferences').insert({user_id:user.id,payload:local,updated_at}).select('user_id');
+ if(result.error)throw result.error;if(epoch!==profileEpoch)return;if(!result.data?.length)throw Error('Cloud preferences changed; use manual restore or save.');
+ prefBaseline=local;prefRemote=local;prefStatus.textContent='Preferences automatically saved '+new Date().toLocaleTimeString();
+ }
+ }catch(e){if(epoch===profileEpoch)prefStatus.textContent=e.message||'Automatic preference sync failed.';}finally{prefBusy=false;}
+}
+function startPrefAuto(){clearInterval(prefTimer);prefBaseline=null;prefRemote=null;prefAuto.checked=!!activeUser&&localStorage.getItem(prefOpt())==='yes';if(prefAuto.checked){prefTimer=setInterval(autoPreferences,15000);setTimeout(autoPreferences,0);}}
+prefAuto.onchange=()=>{if(!activeUser)return;if(prefAuto.checked&&!confirm('Automatically upload changes to saved preferences for this account? Local settings are shared on this browser. Cloud conflicts require manual review.'))prefAuto.checked=false;localStorage.setItem(prefOpt(),prefAuto.checked?'yes':'no');startPrefAuto();};
+window.addEventListener('online',autoPreferences);
 async function preferenceAction(upload){
  const user=activeUser,epoch=profileEpoch;if(!user||recovery)return;
  const controls=[...prefPanel.querySelectorAll('button')];controls.forEach(b=>b.disabled=true);
@@ -112,7 +138,7 @@ async function preferenceAction(upload){
  const payload={};for(const k of prefKeys){const v=localStorage.getItem(k);if(v!==null){if(!validPreference(k,v))throw Error('Invalid preference: '+k);payload[k]=v;}}
  if(!confirm('Replace cloud preferences for '+user.email+' with the saved settings on this browser?'))return;
  const {error}=await client.from('argus_preferences').upsert({user_id:user.id,payload,updated_at:new Date().toISOString()});if(error)throw error;
- if(epoch===profileEpoch)prefStatus.textContent='Preferences saved to cloud.';
+ if(epoch===profileEpoch){prefBaseline=payload;prefRemote=payload;prefStatus.textContent='Preferences saved to cloud.';}
  }else{
  const {data,error}=await client.from('argus_preferences').select('payload').eq('user_id',user.id).maybeSingle();if(error)throw error;if(epoch!==profileEpoch)return;
  if(!data){prefStatus.textContent='No cloud preferences saved yet.';return;}
@@ -133,7 +159,7 @@ function show(session){
  cloud.hidden=!session?.user||recovery;cloudStatus.textContent='';
  cancel.hidden=!recovery;password.autocomplete=recovery?'new-password':'current-password';shortcut.textContent=session?.user?'My account':'Account';
  const user=session?.user||null; profile.hidden=!user||recovery;
- if(user?.id!==activeUser?.id){clearTimeout(syncTimer);activeUser=user;auto.checked=!!user&&localStorage.getItem(autoKey())==='yes';const epoch=++profileEpoch;window.argusWorkoutUser=user?.id||null;window.dispatchEvent(new Event('argus:cloud-workouts'));nameInput.value='';paintName('');profileStatus.textContent='';profile.querySelector('[data-joined]').textContent=user?'Member since '+new Date(user.created_at).toLocaleDateString():'';if(user)setTimeout(()=>{if(epoch===profileEpoch){loadProfile(user,epoch);scheduleSync();}},0);}
+ if(user?.id!==activeUser?.id){clearTimeout(syncTimer);activeUser=user;startPrefAuto();auto.checked=!!user&&localStorage.getItem(autoKey())==='yes';const epoch=++profileEpoch;window.argusWorkoutUser=user?.id||null;window.dispatchEvent(new Event('argus:cloud-workouts'));nameInput.value='';paintName('');profileStatus.textContent='';profile.querySelector('[data-joined]').textContent=user?'Member since '+new Date(user.created_at).toLocaleDateString():'';if(user)setTimeout(()=>{if(epoch===profileEpoch){loadProfile(user,epoch);scheduleSync();}},0);}
 
  root.querySelector('[data-account-user]').textContent=session?.user?.email||'Guest mode';
  root.querySelector('[data-signout]').hidden=!session;
