@@ -6,8 +6,16 @@ const email=root.querySelector('[type=email]');
 const password=root.querySelector('[type=password]');
 const buttons=[...root.querySelectorAll('button')];
 const redirect=location.origin+location.pathname;
-let client, recovery=false;
+let client, recovery=false, activeUser=null, profileEpoch=0;
+const profile=document.createElement('div'); profile.hidden=true; profile.innerHTML=`<div class="argus-profile-head"><strong data-initials>AP</strong><div><h3 data-display>My profile</h3><p data-joined></p></div></div><label>Display name <input data-name maxlength="100" autocomplete="name"></label><button type="button" data-profile-save>Save cloud profile</button><p data-profile-status role="status"></p>`; root.append(profile);
+const nameInput=profile.querySelector('[data-name]'), profileStatus=profile.querySelector('[data-profile-status]'), saveProfile=profile.querySelector('[data-profile-save]');
+function paintName(name){profile.querySelector('[data-display]').textContent=name||'My profile';profile.querySelector('[data-initials]').textContent=(name.trim().split(/\\s+/).map(s=>s[0]).join('').slice(0,2)||'AP').toUpperCase();}
+async function loadProfile(user,epoch){saveProfile.disabled=true;profileStatus.textContent='Loading cloud profile…';try{const {data,error}=await client.from('argus_profiles').select('display_name').eq('user_id',user.id).maybeSingle();if(epoch!==profileEpoch)return;if(error)throw error;nameInput.value=data?.display_name||'';paintName(nameInput.value);profileStatus.textContent='Cloud profile ready';saveProfile.disabled=false;}catch(e){if(epoch===profileEpoch)profileStatus.textContent=e.message||'Profile unavailable';}}
+saveProfile.onclick=async()=>{const user=activeUser,epoch=profileEpoch;if(!user)return;saveProfile.disabled=true;try{const name=nameInput.value.trim();const {error}=await client.from('argus_profiles').upsert({user_id:user.id,display_name:name,updated_at:new Date().toISOString()});if(epoch!==profileEpoch)return;if(error)throw error;paintName(name);profileStatus.textContent='Profile saved to cloud.';}catch(e){if(epoch===profileEpoch)profileStatus.textContent=e.message||'Save failed';}finally{if(epoch===profileEpoch)saveProfile.disabled=false;}};
 function show(session){
+ const user=session?.user||null; profile.hidden=!user||recovery;
+ if(user?.id!==activeUser?.id){activeUser=user;const epoch=++profileEpoch;nameInput.value='';paintName('');profileStatus.textContent='';profile.querySelector('[data-joined]').textContent=user?'Member since '+new Date(user.created_at).toLocaleDateString():'';if(user)setTimeout(()=>{if(epoch===profileEpoch)loadProfile(user,epoch);},0);}
+
  root.querySelector('[data-account-user]').textContent=session?.user?.email||'Guest mode';
  root.querySelector('[data-signout]').hidden=!session;
  form.hidden=!!session&&!recovery;
