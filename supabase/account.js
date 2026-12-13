@@ -152,7 +152,24 @@ async function preferenceAction(upload){
 }
 prefPanel.querySelector('[data-pref-upload]').onclick=()=>preferenceAction(true);
 prefPanel.querySelector('[data-pref-download]').onclick=()=>preferenceAction(false);
+const calPanel=document.createElement('div');calPanel.hidden=true;calPanel.className='argus-cloud-profile';calPanel.innerHTML='<h3>Cloud training calendar</h3><p>Back up planned and completed sessions. Restoring replaces the local calendar. Local calendar data is shared on this browser.</p><button type="button" data-cal-save>Save calendar to cloud</button><button type="button" data-cal-restore>Restore cloud calendar</button><p role="status"></p>';root.append(calPanel);
+const calStatus=calPanel.querySelector('[role=status]');
+function validCalendar(p){return p&&typeof p==='object'&&!Array.isArray(p)&&Object.keys(p).length<=10000&&Object.entries(p).every(([k,v])=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&v&&typeof v.name==='string'&&v.name.length<=1000&&typeof v.done==='boolean');}
+async function calendarAction(upload){
+ const user=activeUser,epoch=profileEpoch;if(!user||recovery)return;
+ const controls=[...calPanel.querySelectorAll('button')];controls.forEach(b=>b.disabled=true);
+ try{
+ const key='argus-calendar-v1';
+ if(upload){const payload=JSON.parse(localStorage.getItem(key)||'{}');if(!validCalendar(payload))throw Error('Invalid local calendar');if(!confirm('Replace the cloud calendar for '+user.email+' with '+Object.keys(payload).length+' local sessions?'))return;
+ const {error}=await client.from('argus_calendars').upsert({user_id:user.id,payload,updated_at:new Date().toISOString()});if(error)throw error;if(epoch===profileEpoch)calStatus.textContent='Calendar saved to cloud.';
+ }else{const {data,error}=await client.from('argus_calendars').select('payload').eq('user_id',user.id).maybeSingle();if(error)throw error;if(epoch!==profileEpoch)return;if(!data){calStatus.textContent='No cloud calendar saved yet.';return;}if(!validCalendar(data.payload))throw Error('Invalid cloud calendar');if(!confirm('Replace your local calendar with '+Object.keys(data.payload).length+' cloud sessions? Back up local data first. The page will reload.'))return;localStorage.setItem(key,JSON.stringify(data.payload));location.reload();}
+ }catch(e){if(epoch===profileEpoch)calStatus.textContent=e.message||'Calendar sync failed.';}finally{controls.forEach(b=>b.disabled=false);}
+}
+calPanel.querySelector('[data-cal-save]').onclick=()=>calendarAction(true);
+calPanel.querySelector('[data-cal-restore]').onclick=()=>calendarAction(false);
 function show(session){
+ calPanel.hidden=!session?.user||recovery;if(session?.user?.id!==activeUser?.id)calStatus.textContent='';
+
  prefPanel.hidden=!session?.user||recovery;if(session?.user?.id!==activeUser?.id)prefStatus.textContent='';
 
  syncPanel.hidden=!session?.user||recovery;if(session?.user?.id!==activeUser?.id)syncStatus.textContent='';
