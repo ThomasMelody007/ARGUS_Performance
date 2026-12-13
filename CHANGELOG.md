@@ -1,15 +1,165 @@
-# Changelog
+# ARGUS Performance — Changelog
 
-## 1.0.0 — Release candidate
+**Engineered for athletic development**
 
-- Training dashboard and grouped navigation.
-- Running, track, rowing, strength and mobility tools.
-- Weather forecasts and saved training locations.
-- Training calendar and live workout timers.
-- Nutrition recipes, hydration and recovery logging.
-- Workout database, fitness file imports, analytics and achievements.
-- Local backup validation and duplicate detection.
-- Responsive mobile layouts and stable local server on port 8782.
-- Hosted offline application shell.
+This history follows the development stages and preview milestones rather than implying that each stage was a separately published semantic version.
 
-Known limitations: real export compatibility, device installation, offline operation and full browser workflows require further verification. No accounts or cloud synchronisation in this version.
+## v1.0.0 — Release candidate (Update 9.0)
+- Introduced official version branding and removed preview labels.
+- Updated README, installation instructions and cache version.
+- Preserved the approved interface.
+- Prepared development branch for publication; main branch release awaits approval.
+- Browser, physical-device, offline and real fitness-export verification remain outstanding.
+
+## Update 8.5 — Visual polish and rollback
+- Trialled three-column Performance cards, aligned filters, comparison captions and revised spacing.
+- Reverted these changes following user feedback, restoring the approved pre-8.5 appearance without removing earlier functional improvements.
+
+## Update 8.4 — Reliability and caching
+- Added dedicated Python local server with no-store headers and automatic browser launch.
+- Standardised local address at localhost:8782.
+- Simplified Windows launcher and clarified port-conflict messages.
+- Disabled local service-worker caching and added cleanup of old ARGUS caches.
+- Retained hosted offline application shell.
+- Local storage remains tied to browser origin; backups are recommended.
+
+## Update 8.3 — Mobile optimisation
+- Improved touch targets, input sizes, navigation and narrow-screen workout forms.
+- Improved weather selector, scrollable forecasts, exercise diagrams and dashboard sizing.
+- Added landscape adjustments and reduced-motion support.
+- Physical-device verification pending.
+
+## Update 8.2 — Data storage and importing
+- Expanded WHOOP CSV header recognition and blank-row handling.
+- Added newer Apple Health WorkoutStatistics support, including distance, energy and heart rate.
+- Improved numerical validation.
+- Added timestamp-aware duplicate matching to distinguish similar workouts on the same day.
+- Validated full backup structure and workout records before restoration.
+- Improved restoration rollback and error messages; increased file limit to 25 MB, subject to browser quota.
+- Passed initial synthetic FIT tests for distance, duration, heart rate and truncated files; classification used a simplified mapping.
+- Passed initial duplicate and backup regression tests.
+- Real Garmin, WHOOP, Strava, Apple Health and Concept2 export verification remains pending.
+
+## Update 8.1 — Functionality and bug fixes
+- Fixed missing-ID duplicate matching and improved legacy workout dashboard refresh.
+- Improved workout value validation and defensive navigation checks.
+- Prevented stale weather searches from overriding newer selections.
+- Validated weather inputs and saved training-week preferences.
+- Improved calendar storage handling, timer reset/resume behaviour and interval validation.
+- Added recipe fallback, portion validation, hydration filtering and integer rest-timer validation.
+- Improved strength achievement refresh.
+- Passed syntax and selected calculation regression tests; full browser verification pending.
+
+## Preview 18 — Dashboard metrics and weather locations
+- Expanded dashboard to eight metrics: weekly running, rowing, combined distance, workouts, training time, latest recovery, average running pace and average rowing split.
+- Fixed competing dashboard renderers so the new metrics remain visible.
+- Added saved forecast locations: Leeds Beckett Headingley Campus, Carnegie track, Headingley, Harewood, Meanwood, Moortown, Alwoodley, Chapel Allerton, Roundhay, Leeds city centre and Harrogate.
+- Remembered selected location; retained GPS and custom search.
+- Forecast coordinates are approximate; track shares campus forecast.
+- Moved local preview from port 8781 to 8782.
+
+## Pre-release workout and nutrition refinements
+- Redesigned Add Workout with manual, single-file and bulk-import tabs.
+- Grouped activity information, performance and optional details into structured forms.
+- Expanded recipe library from six to eighteen, including honey toast, banana toast, porridge, smoothies, sandwiches, pasta and other training snacks.
+- Updated meal suggestions and portion calculations.
+
+## Update 7.1 — Achievements and personal records
+- Added running and rowing distance-specific personal records, longest workouts and heaviest logged strength set.
+- Added milestones for workout counts, distance, training hours and weekly streaks.
+- Records use distance tolerances rather than extrapolated finish times.
+- Achievements recalculate from stored data.
+
+## Update 7.0 — Advanced performance analytics
+- Added 7-, 28-, 90- and 365-day filters and sport selection.
+- Added previous-period comparisons, active days, distance, duration and running pace.
+- Added estimated training load based on duration and recorded effort.
+- Added training-volume charts and sport breakdown.
+- Included legacy running and rowing logs with duplicate filtering.
+
+## Update 6.3 — Workout detail viewer
+- Added detailed activity statistics, notes, exercise information and lap summaries.
+- Added schematic GPS route with start/end markers.
+- Added interactive sample charts for heart rate, elevation, cadence, speed and pace when data is available.
+- Street basemaps are not included.
+
+## Update 6.2 — Bulk imports
+- Added multi-file imports for FIT, TCX and GPX.
+- Added WHOOP and Concept2 CSV, Apple Health XML and ARGUS workout JSON backup imports.
+- Added preview, duplicate warnings and import limits.
+- ZIP archives require extraction before importing.
+
+## Update 6.1 — Single activity imports
+- Added FIT binary parsing and TCX/GPX XML parsing.
+- Added import preview, editable totals and duplicate warnings.
+- Extracted supported GPS, heart rate, cadence, speed, elevation and lap data.
+- Limited stored samples for browser storage efficiency.
+- FIT multisport and CRC verification are not supported; GPX duration is elapsed time.
+
+## Update 6.0 — Central workout database
+- Added manual workout entry, editing, deletion, sport filters and JSON export.
+- Supported running, walking, rowing, strength, cycling, swimming, golf, mobility and other activities.
+- Added duration, distance, heart rate, calories, effort, watts, stroke rate, exercises and notes.
+- Added running pace and rowing split calculations and dashboard Add Workout shortcut.
+
+## Update 5 — Calendar and live workouts
+- Added monthly calendar with scheduled sessions, editing and completion tracking.
+- Added stopwatch and eight run/walk interval presets with progress and supported vibration.
+- Added session completion controls.
+- Timers are not guaranteed to run in the background.
+
+## Update 4 — Interactive track laboratory
+- Added eight-lane track schematic, selected-lane highlighting and approximate lane distances and staggers.
+- Added lap calculator, target-time splits, speed conversion and interval planner.
+- Retained standard 400 m lane-one reference table.
+
+## Update 3.2 — Exercise visual preferences
+- Added photographs, diagrams and combined viewing modes.
+- Remembered visual preference and provided image-error fallback.
+
+## Update 3.1 — Exercise photographs
+- Added externally hosted exercise photographs for supported movements.
+- Retained schematic illustrations where photographs were unavailable.
+- External images require connectivity; individual image rights require verification.
+
+## Update 3 — Exercise illustration library
+- Added thirteen schematic exercise cards with paired movement positions, technique cues, repetitions and common mistakes.
+- Covered strength, running drills, mobility and rowing.
+
+## Update 2 / Preview 04 — Approved interface
+- Introduced compact ARGUS header and slogan.
+- Added two rows of four rounded navigation tiles with icons and green active accents.
+- Improved desktop width, mobile layouts and dashboard cards.
+- Replaced crowded reference text with structured track, gym, rowing, warm-up, cooldown and mobility tables.
+
+## Update 1 / Preview 03 — Grouped navigation
+- Organised training tools into grouped application views.
+- Added active navigation states and section switching.
+
+## Preview 02 — Athletic Training Hub visual refresh
+- Added dashboard panels, progress indicators and training progression charts.
+- Added track illustration, exercise diagrams and run/walk timeline.
+- Added hydration progress and improved lap reference table.
+
+## Foundation — Original training hub
+- Established running, rowing, gym, mobility, nutrition and recovery sections.
+- Added eight-week run/walk foundation programme, weekly schedule, warm-up and cooldown routines.
+- Added track distance references and pace calculators in kilometres and miles.
+- Added Gym A/B programmes, strength logging, rest timer and rowing technique and progression.
+- Added GOATA-inspired mobility guidance with limitations.
+- Added Open-Meteo weather, clothing advice, hourly and seven-day forecasts, GPS location, daylight, air quality and gym bag checklist.
+- Added initial recipes, portions, protein guidance, hydration and shopping list.
+- Added manual performance and recovery logs, graphs, goals and preferences.
+- Added local backup/restore and PWA manifest, icon and service worker.
+- Separated HTML, CSS and JavaScript and established GitHub development workflow.
+
+## Planned releases (not yet implemented)
+| Version | Planned features |
+| --- | --- |
+| v1.1.0 | Accounts and cross-device synchronisation |
+| v1.2.0 | Garmin, WHOOP and Strava automatic integrations, subject to API access |
+| v1.3.0 | Adaptive training programmes |
+| v1.4.0 | Food diary, calories and macronutrients |
+| v1.5.0 | Interactive GPS street maps |
+| v2.0.0 | Dedicated mobile application |
+
