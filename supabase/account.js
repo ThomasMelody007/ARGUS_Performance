@@ -101,7 +101,7 @@ function validPreference(k,v){
  if(k==='argus-customSchedule'){try{const a=JSON.parse(v);return Array.isArray(a)&&a.length===7&&a.every(x=>typeof x==='string'&&x.length<=100);}catch(e){return false;}}
  if(k==='argus-weeklyGoal')return Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=300;
  if(k==='argus-weather-preset')return /^\d+$/.test(v)&&Number(v)<=10;
- if(k==='argus-waterGoal')return Number.isFinite(Number(v))&&Number(v)>0;
+ if(k==='argus-waterGoal')return v===''||(Number.isFinite(Number(v))&&Number(v)>0&&Number(v)<=5000);
  return true;
 }
 async function preferenceAction(upload){
