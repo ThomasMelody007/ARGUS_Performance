@@ -15,7 +15,36 @@ const nameInput=profile.querySelector('[data-name]'), profileStatus=profile.quer
 function paintName(name){profile.querySelector('[data-display]').textContent=name||'My profile';profile.querySelector('[data-initials]').textContent=(name.trim().split(/\s+/).map(s=>s[0]).join('').slice(0,2)||'AP').toUpperCase();}
 async function loadProfile(user,epoch){saveProfile.disabled=true;profileStatus.textContent='Loading cloud profile…';try{const {data,error}=await client.from('argus_profiles').select('display_name').eq('user_id',user.id).maybeSingle();if(epoch!==profileEpoch)return;if(error)throw error;nameInput.value=data?.display_name||'';paintName(nameInput.value);profileStatus.textContent='Cloud profile ready';saveProfile.disabled=false;}catch(e){if(epoch===profileEpoch)profileStatus.textContent=e.message||'Profile unavailable';}}
 saveProfile.onclick=async()=>{const user=activeUser,epoch=profileEpoch;if(!user)return;saveProfile.disabled=true;try{const name=nameInput.value.trim();const {error}=await client.from('argus_profiles').upsert({user_id:user.id,display_name:name,updated_at:new Date().toISOString()});if(epoch!==profileEpoch)return;if(error)throw error;paintName(name);profileStatus.textContent='Profile saved to cloud.';}catch(e){if(epoch===profileEpoch)profileStatus.textContent=e.message||'Save failed';}finally{if(epoch===profileEpoch)saveProfile.disabled=false;}};
+const cloud=document.createElement('div');cloud.className='argus-cloud-profile';cloud.hidden=true;cloud.innerHTML='<h3>Cloud workout storage</h3><p>Explicitly upload local workouts or download a private cloud backup. Nothing is automatically merged or deleted.</p><button type="button" data-upload>Upload local workouts</button><button type="button" data-download>Download cloud workouts</button><p role="status"></p>';root.append(cloud);
+const cloudStatus=cloud.querySelector('[role=status]');
+async function cloudAction(upload){
+ const user=activeUser,epoch=profileEpoch;if(!user||recovery)return;
+ const controls=[...cloud.querySelectorAll('button')];controls.forEach(b=>b.disabled=true);
+ try{
+ if(upload){
+ const rows=JSON.parse(localStorage.getItem('argus-workouts-v1')||'[]');
+ if(!Array.isArray(rows)||rows.some(x=>!x||typeof x.id!=='string'||!x.id||x.id.length>200))throw Error('Invalid local workout IDs. Export a local backup first.');
+ if(!rows.length){cloudStatus.textContent='No local workouts to upload.';return;}
+ if(!confirm('Upload '+rows.length+' local workouts to '+user.email+'? Existing cloud records with the same ID will be left unchanged.'))return;
+ let count=0;
+ for(let i=0;i<rows.length;i+=20){
+ if(epoch!==profileEpoch)return;
+ const batch=rows.slice(i,i+20).map(x=>({user_id:user.id,workout_id:x.id,payload:x}));
+ const {error}=await client.from('argus_workouts').upsert(batch,{onConflict:'user_id,workout_id',ignoreDuplicates:true});if(error)throw error;count+=batch.length;
+ }
+ if(epoch===profileEpoch)cloudStatus.textContent=count+' workouts processed. Existing cloud IDs were skipped.';
+ }else{
+ const records=[];for(let i=0;;i+=100){if(epoch!==profileEpoch)return;const {data,error}=await client.from('argus_workouts').select('payload').eq('user_id',user.id).order('workout_id').range(i,i+99);if(error)throw error;records.push(...data.map(x=>x.payload));if(data.length<100)break;}
+ if(epoch!==profileEpoch)return;
+ const blob=new Blob([JSON.stringify(records,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='argus-cloud-workouts.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);cloudStatus.textContent=records.length+' cloud workouts downloaded.';
+ }
+ }catch(e){if(epoch===profileEpoch)cloudStatus.textContent=(e.message||'Cloud request failed')+' — an upload may have partially completed; retry is safe.';}
+ finally{controls.forEach(b=>b.disabled=false);}
+}
+cloud.querySelector('[data-upload]').onclick=()=>cloudAction(true);
+cloud.querySelector('[data-download]').onclick=()=>cloudAction(false);
 function show(session){
+ cloud.hidden=!session?.user||recovery;cloudStatus.textContent='';
  cancel.hidden=!recovery;password.autocomplete=recovery?'new-password':'current-password';shortcut.textContent=session?.user?'My account':'Account';
  const user=session?.user||null; profile.hidden=!user||recovery;
  if(user?.id!==activeUser?.id){activeUser=user;const epoch=++profileEpoch;nameInput.value='';paintName('');profileStatus.textContent='';profile.querySelector('[data-joined]').textContent=user?'Member since '+new Date(user.created_at).toLocaleDateString():'';if(user)setTimeout(()=>{if(epoch===profileEpoch)loadProfile(user,epoch);},0);}
@@ -50,6 +79,6 @@ try{
  client=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
  client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY')recovery=true;show(session);});
  show((await client.auth.getSession()).data.session);
- status.textContent='Account service ready. Cloud workout sync is not enabled yet.';
+ status.textContent='Account service ready. Manual cloud workout storage available; automatic sync is not enabled.';
  buttons.forEach(b=>b.disabled=false);
 }catch(e){status.textContent='Account service unavailable. Guest mode remains available.';}
