@@ -155,15 +155,43 @@ prefPanel.querySelector('[data-pref-download]').onclick=()=>preferenceAction(fal
 const calPanel=document.createElement('div');calPanel.hidden=true;calPanel.className='argus-cloud-profile';calPanel.innerHTML='<h3>Cloud training calendar</h3><p>Back up planned and completed sessions. Restoring replaces the local calendar. Local calendar data is shared on this browser.</p><button type="button" data-cal-save>Save calendar to cloud</button><button type="button" data-cal-restore>Restore cloud calendar</button><p role="status"></p>';root.append(calPanel);
 const calStatus=calPanel.querySelector('[role=status]');
 function validCalendar(p){return p&&typeof p==='object'&&!Array.isArray(p)&&Object.keys(p).length<=10000&&Object.entries(p).every(([k,v])=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&v&&typeof v.name==='string'&&v.name.length<=1000&&typeof v.done==='boolean');}
+const calAutoLabel=document.createElement('label');calAutoLabel.innerHTML='<input type="checkbox" style="width:auto"> Automatically upload calendar changes';calPanel.prepend(calAutoLabel);const calAuto=calAutoLabel.querySelector('input');
+let calTimer,calBusy=false,calBase=null,calRemote=null;
+const calOpt=()=> 'account-calendar-auto:'+activeUser?.id;
+const calSnapshot=()=>{const p=JSON.parse(localStorage.getItem('argus-calendar-v1')||'{}');if(!validCalendar(p))throw Error('Invalid local calendar');return p;};
+const calEqual=(a,b)=>JSON.stringify(Object.keys(a||{}).sort().map(k=>[k,a[k].name,a[k].done]))===JSON.stringify(Object.keys(b||{}).sort().map(k=>[k,b[k].name,b[k].done]));
+function stopCalConflict(message){calAuto.checked=false;localStorage.setItem(calOpt(),'no');clearInterval(calTimer);calStatus.textContent=message;}
+async function autoCalendar(){
+ const user=activeUser,epoch=profileEpoch;if(!user||recovery||!calAuto.checked||calBusy||!navigator.onLine)return;
+ calBusy=true;
+ try{
+ const local=calSnapshot();
+ const {data,error}=await client.from('argus_calendars').select('payload,updated_at').eq('user_id',user.id).maybeSingle();if(error)throw error;if(epoch!==profileEpoch||!calAuto.checked)return;
+ const remote=data?.payload||{};if(!validCalendar(remote))throw Error('Invalid cloud calendar');
+ if(!calEqual(local,calSnapshot()))return;
+ if(calBase===null){calBase=local;calRemote=remote;if(data&&!calEqual(local,remote)){stopCalConflict('Local and cloud calendars differ. Save or restore manually before enabling automatic uploads.');return;}}
+ if(!calEqual(remote,calRemote)){stopCalConflict('Calendar changed on another device. Review using manual save or restore.');return;}
+ if(!data||!calEqual(local,calBase)){
+ const updated_at=new Date().toISOString();
+ const result=data?await client.from('argus_calendars').update({payload:local,updated_at}).eq('user_id',user.id).eq('updated_at',data.updated_at).select('user_id'):await client.from('argus_calendars').insert({user_id:user.id,payload:local,updated_at}).select('user_id');
+ if(epoch!==profileEpoch)return;if(result.error)throw result.error;if(!result.data?.length){stopCalConflict('Calendar changed during upload. Review manually.');return;}
+ calBase=local;calRemote=local;calStatus.textContent='Calendar automatically saved '+new Date().toLocaleTimeString();
+ }
+ }catch(e){if(epoch===profileEpoch)calStatus.textContent=e.message||'Automatic calendar upload failed.';}finally{calBusy=false;}
+}
+function startCalAuto(){clearInterval(calTimer);calBase=null;calRemote=null;calAuto.checked=!!activeUser&&localStorage.getItem(calOpt())==='yes';if(calAuto.checked){calTimer=setInterval(autoCalendar,15000);setTimeout(autoCalendar,0);}}
+calAuto.onchange=()=>{if(!activeUser)return;if(calAuto.checked&&!confirm('Automatically upload this browser’s calendar to your account? Local calendar data is shared on this browser.'))calAuto.checked=false;localStorage.setItem(calOpt(),calAuto.checked?'yes':'no');startCalAuto();};
+window.addEventListener('online',autoCalendar);
 async function calendarAction(upload){
- const user=activeUser,epoch=profileEpoch;if(!user||recovery)return;
+ const user=activeUser,epoch=profileEpoch;if(!user||recovery||calBusy)return;
+ calBusy=true;
  const controls=[...calPanel.querySelectorAll('button')];controls.forEach(b=>b.disabled=true);
  try{
  const key='argus-calendar-v1';
  if(upload){const payload=JSON.parse(localStorage.getItem(key)||'{}');if(!validCalendar(payload))throw Error('Invalid local calendar');if(!confirm('Replace the cloud calendar for '+user.email+' with '+Object.keys(payload).length+' local sessions?'))return;
- const {error}=await client.from('argus_calendars').upsert({user_id:user.id,payload,updated_at:new Date().toISOString()});if(error)throw error;if(epoch===profileEpoch)calStatus.textContent='Calendar saved to cloud.';
+ const {error}=await client.from('argus_calendars').upsert({user_id:user.id,payload,updated_at:new Date().toISOString()});if(error)throw error;if(epoch===profileEpoch){calBase=payload;calRemote=payload;calStatus.textContent='Calendar saved to cloud.';}
  }else{const {data,error}=await client.from('argus_calendars').select('payload').eq('user_id',user.id).maybeSingle();if(error)throw error;if(epoch!==profileEpoch)return;if(!data){calStatus.textContent='No cloud calendar saved yet.';return;}if(!validCalendar(data.payload))throw Error('Invalid cloud calendar');if(!confirm('Replace your local calendar with '+Object.keys(data.payload).length+' cloud sessions? Back up local data first. The page will reload.'))return;localStorage.setItem(key,JSON.stringify(data.payload));location.reload();}
- }catch(e){if(epoch===profileEpoch)calStatus.textContent=e.message||'Calendar sync failed.';}finally{controls.forEach(b=>b.disabled=false);}
+ }catch(e){if(epoch===profileEpoch)calStatus.textContent=e.message||'Calendar sync failed.';}finally{calBusy=false;controls.forEach(b=>b.disabled=false);}
 }
 calPanel.querySelector('[data-cal-save]').onclick=()=>calendarAction(true);
 calPanel.querySelector('[data-cal-restore]').onclick=()=>calendarAction(false);
@@ -176,7 +204,7 @@ function show(session){
  cloud.hidden=!session?.user||recovery;cloudStatus.textContent='';
  cancel.hidden=!recovery;password.autocomplete=recovery?'new-password':'current-password';shortcut.textContent=session?.user?'My account':'Account';
  const user=session?.user||null; profile.hidden=!user||recovery;
- if(user?.id!==activeUser?.id){clearTimeout(syncTimer);activeUser=user;startPrefAuto();auto.checked=!!user&&localStorage.getItem(autoKey())==='yes';const epoch=++profileEpoch;window.argusWorkoutUser=user?.id||null;window.dispatchEvent(new Event('argus:cloud-workouts'));nameInput.value='';paintName('');profileStatus.textContent='';profile.querySelector('[data-joined]').textContent=user?'Member since '+new Date(user.created_at).toLocaleDateString():'';if(user)setTimeout(()=>{if(epoch===profileEpoch){loadProfile(user,epoch);scheduleSync();}},0);}
+ if(user?.id!==activeUser?.id){clearTimeout(syncTimer);activeUser=user;startCalAuto();startPrefAuto();auto.checked=!!user&&localStorage.getItem(autoKey())==='yes';const epoch=++profileEpoch;window.argusWorkoutUser=user?.id||null;window.dispatchEvent(new Event('argus:cloud-workouts'));nameInput.value='';paintName('');profileStatus.textContent='';profile.querySelector('[data-joined]').textContent=user?'Member since '+new Date(user.created_at).toLocaleDateString():'';if(user)setTimeout(()=>{if(epoch===profileEpoch){loadProfile(user,epoch);scheduleSync();}},0);}
 
  root.querySelector('[data-account-user]').textContent=session?.user?.email||'Guest mode';
  root.querySelector('[data-signout]').hidden=!session;
