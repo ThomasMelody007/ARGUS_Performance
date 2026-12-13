@@ -91,7 +91,44 @@ async function runSync(manual){
  syncStatus.textContent='Sync completed '+new Date().toLocaleString()+' — '+changes+' changes submitted; '+conflicts+' conflicts (review before retrying).';
  }catch(e){if(epoch===profileEpoch)syncStatus.textContent=(e.message||'Sync failed')+'; retry safely. Cloud upload may be partial.';}finally{syncing=false;syncButton.disabled=false;if(queued){queued=false;scheduleSync();}}
 }
+const prefPanel=document.createElement('div');prefPanel.hidden=true;prefPanel.className='argus-cloud-profile';prefPanel.innerHTML='<h3>Cloud preferences</h3><p>Save or restore your theme, goals, units, weekly schedule and preferred weather location. Local preferences are shared on this browser; upload only your own settings.</p><button type="button" data-pref-upload>Save preferences to cloud</button><button type="button" data-pref-download>Restore cloud preferences</button><p role="status"></p>';root.append(prefPanel);
+const prefStatus=prefPanel.querySelector('[role=status]');
+const prefKeys=['argus-theme','argus-profileName','argus-profileGoal','argus-profileUnits','argus-weeklyGoal','argus-customSchedule','argus-weather-preset','argus-waterGoal','argus-exercise-visual-mode'];
+function validPreference(k,v){
+ if(typeof v!=='string'||v.length>2000)return false;
+ if(k==='argus-theme')return ['original','navy','arctic','midnight','red','gold','purple','forest','graphite','ice','cream','orange'].includes(v);
+ if(k==='argus-profileUnits')return ['km','mi'].includes(v);
+ if(k==='argus-customSchedule'){try{const a=JSON.parse(v);return Array.isArray(a)&&a.length===7&&a.every(x=>typeof x==='string'&&x.length<=100);}catch(e){return false;}}
+ if(k==='argus-weeklyGoal')return Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=300;
+ if(k==='argus-weather-preset')return /^\d+$/.test(v)&&Number(v)<=10;
+ if(k==='argus-waterGoal')return Number.isFinite(Number(v))&&Number(v)>0;
+ return true;
+}
+async function preferenceAction(upload){
+ const user=activeUser,epoch=profileEpoch;if(!user||recovery)return;
+ const controls=[...prefPanel.querySelectorAll('button')];controls.forEach(b=>b.disabled=true);
+ try{
+ if(upload){
+ const payload={};for(const k of prefKeys){const v=localStorage.getItem(k);if(v!==null){if(!validPreference(k,v))throw Error('Invalid preference: '+k);payload[k]=v;}}
+ if(!confirm('Replace cloud preferences for '+user.email+' with the saved settings on this browser?'))return;
+ const {error}=await client.from('argus_preferences').upsert({user_id:user.id,payload,updated_at:new Date().toISOString()});if(error)throw error;
+ if(epoch===profileEpoch)prefStatus.textContent='Preferences saved to cloud.';
+ }else{
+ const {data,error}=await client.from('argus_preferences').select('payload').eq('user_id',user.id).maybeSingle();if(error)throw error;if(epoch!==profileEpoch)return;
+ if(!data){prefStatus.textContent='No cloud preferences saved yet.';return;}
+ const entries=Object.entries(data.payload);if(!entries.every(([k,v])=>prefKeys.includes(k)&&validPreference(k,v)))throw Error('Invalid cloud preferences');
+ if(!confirm('Restore '+entries.length+' saved cloud preferences? This replaces matching local settings and reloads the page.'))return;
+ const old=entries.map(([k])=>[k,localStorage.getItem(k)]);
+ try{for(const [k,v] of entries)localStorage.setItem(k,v);}catch(e){for(const [k,v] of old){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}throw e;}
+ location.reload();
+ }
+ }catch(e){if(epoch===profileEpoch)prefStatus.textContent=e.message||'Preference sync failed.';}finally{controls.forEach(b=>b.disabled=false);}
+}
+prefPanel.querySelector('[data-pref-upload]').onclick=()=>preferenceAction(true);
+prefPanel.querySelector('[data-pref-download]').onclick=()=>preferenceAction(false);
 function show(session){
+ prefPanel.hidden=!session?.user||recovery;if(session?.user?.id!==activeUser?.id)prefStatus.textContent='';
+
  syncPanel.hidden=!session?.user||recovery;if(session?.user?.id!==activeUser?.id)syncStatus.textContent='';
  cloud.hidden=!session?.user||recovery;cloudStatus.textContent='';
  cancel.hidden=!recovery;password.autocomplete=recovery?'new-password':'current-password';shortcut.textContent=session?.user?'My account':'Account';
