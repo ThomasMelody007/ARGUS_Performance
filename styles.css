@@ -51,3 +51,19 @@ body{max-width:1320px}#nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px
 
 /* Theme library: original colours remain the fallback. */
 body[data-theme]{color-scheme:var(--theme-scheme);--accent:var(--theme-accent);--panel:var(--theme-panel);--tile:var(--theme-tile)}body[data-theme] .wo-save,body[data-theme] button[style*="background:var(--accent)"]{color:var(--theme-onaccent)}.theme-library{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0 24px}.theme-choice{display:grid;gap:8px;text-align:left;min-height:86px;padding:12px;color:inherit}.theme-choice[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:2px}.theme-swatches{display:flex;gap:5px}.theme-swatches i{height:22px;flex:1;border-radius:5px;border:1px solid #888}.theme-choice:focus-visible{outline:2px solid var(--accent)}
+
+/* Cloud account dashboard */
+#argusAccount{padding:clamp(16px,3vw,28px);border:1px solid var(--border,#45494d);border-radius:18px;margin-bottom:24px;background:var(--tile,transparent)}
+#argusAccount [hidden]{display:none!important}
+#argusAccount form{max-width:460px}
+#argusAccount label{display:grid;gap:6px;margin:12px 0}
+#argusAccount input{width:100%;box-sizing:border-box}
+#argusAccount button{margin:4px 6px 4px 0}
+.argus-cloud-profile{margin-top:20px;padding-top:20px;border-top:1px solid var(--border,#45494d)}
+.argus-profile-head{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.argus-profile-head h3,.argus-profile-head p{margin:4px 0}
+.argus-profile-head [data-initials]{display:grid;place-items:center;width:64px;height:64px;flex:0 0 64px;border-radius:50%;background:var(--accent,#a9e86c);color:var(--onaccent,#15191b);font-size:24px}
+.argus-cloud-profile label{max-width:460px}
+.argus-account-shortcut{border-radius:999px;min-height:44px}
+#argusAccount [role=status]{font-size:.9rem;overflow-wrap:anywhere}
+@media(max-width:480px){#argusAccount button{min-height:44px} .argus-profile-head{gap:10px}}
