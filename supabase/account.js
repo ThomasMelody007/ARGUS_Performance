@@ -15,7 +15,7 @@ const nameInput=profile.querySelector('[data-name]'), profileStatus=profile.quer
 function paintName(name){profile.querySelector('[data-display]').textContent=name||'My profile';profile.querySelector('[data-initials]').textContent=(name.trim().split(/\s+/).map(s=>s[0]).join('').slice(0,2)||'AP').toUpperCase();}
 async function loadProfile(user,epoch){saveProfile.disabled=true;profileStatus.textContent='Loading cloud profile…';try{const {data,error}=await client.from('argus_profiles').select('display_name').eq('user_id',user.id).maybeSingle();if(epoch!==profileEpoch)return;if(error)throw error;nameInput.value=data?.display_name||'';paintName(nameInput.value);profileStatus.textContent='Cloud profile ready';saveProfile.disabled=false;}catch(e){if(epoch===profileEpoch)profileStatus.textContent=e.message||'Profile unavailable';}}
 saveProfile.onclick=async()=>{const user=activeUser,epoch=profileEpoch;if(!user)return;saveProfile.disabled=true;try{const name=nameInput.value.trim();const {error}=await client.from('argus_profiles').upsert({user_id:user.id,display_name:name,updated_at:new Date().toISOString()});if(epoch!==profileEpoch)return;if(error)throw error;paintName(name);profileStatus.textContent='Profile saved to cloud.';}catch(e){if(epoch===profileEpoch)profileStatus.textContent=e.message||'Save failed';}finally{if(epoch===profileEpoch)saveProfile.disabled=false;}};
-const cloud=document.createElement('div');cloud.className='argus-cloud-profile';cloud.hidden=true;cloud.innerHTML='<h3>Cloud workout storage</h3><p>Explicitly upload local workouts or download a private cloud backup. Nothing is automatically merged or deleted.</p><button type="button" data-upload>Upload local workouts</button><button type="button" data-download>Download cloud workouts</button><p role="status"></p>';root.append(cloud);
+const cloud=document.createElement('div');cloud.className='argus-cloud-profile';cloud.hidden=true;cloud.innerHTML='<h3>Cloud workout storage</h3><p>Explicitly upload local workouts or download a private cloud backup. Manual backup controls; automatic merge can be enabled below.</p><button type="button" data-upload>Upload local workouts</button><button type="button" data-download>Download cloud workouts</button><p role="status"></p>';root.append(cloud);
 const cloudStatus=cloud.querySelector('[role=status]');
 async function cloudAction(upload){
  const user=activeUser,epoch=profileEpoch;if(!user||recovery)return;
@@ -48,10 +48,19 @@ const syncButton=syncPanel.querySelector('button'),syncStatus=syncPanel.querySel
 const migrate=document.createElement('button');migrate.type='button';migrate.textContent='Copy existing guest workouts';syncPanel.append(migrate);
 migrate.onclick=()=>{if(!activeUser||recovery)return;try{const guest=JSON.parse(localStorage.getItem('argus-workouts-v1')||'[]'),key=window.argusWorkoutKey(),own=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(guest)||!Array.isArray(own)||[...guest,...own].some(x=>!x||typeof x.id!=='string'||!x.id))throw Error('Invalid workout data');if(!confirm('Copy guest workouts into '+activeUser.email+'? Only continue if they belong to you. Guest originals remain unchanged.'))return;const ids=new Set(own.map(x=>x.id)),extra=guest.filter(x=>{if(ids.has(x.id))return false;ids.add(x.id);return true;});localStorage.setItem(key,JSON.stringify([...own,...extra]));window.dispatchEvent(new Event('argus:cloud-workouts'));syncStatus.textContent=extra.length+' guest workouts copied.';}catch(e){syncStatus.textContent=e.message||'Copy failed';}};
 
-syncButton.onclick=async()=>{
+const autoLabel=document.createElement('label');autoLabel.style.display='flex';autoLabel.style.alignItems='center';autoLabel.innerHTML='<input type="checkbox" style="width:auto"> Enable automatic sync on this device (new workouts only)';syncPanel.prepend(autoLabel);const auto=autoLabel.querySelector('input');
+let syncTimer, syncing=false, queued=false;
+const autoKey=()=> 'argus-auto-sync:'+activeUser?.id;
+function scheduleSync(){if(!activeUser||recovery||!auto.checked)return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>runSync(false),1500);}
+auto.onchange=()=>{if(!activeUser)return;if(auto.checked&&!confirm('Enable automatic upload and download of new workout IDs for '+activeUser.email+' on this device? Edits and deletions do not sync; deleted local workouts may reappear.')){auto.checked=false;return;}localStorage.setItem(autoKey(),auto.checked?'yes':'no');if(auto.checked)scheduleSync();else clearTimeout(syncTimer);};
+window.addEventListener('argus:workouts-changed',scheduleSync);
+window.addEventListener('online',scheduleSync);
+syncButton.onclick=()=>runSync(true);
+async function runSync(manual){
  const user=activeUser,epoch=profileEpoch;if(!user||recovery)return;
- if(!confirm('Merge workouts on this browser with '+user.email+'? Confirm all local workouts belong to you. Account workouts are stored separately on this browser.'))return;
- syncButton.disabled=true;
+ if(syncing){queued=true;return;}if(!navigator.onLine){syncStatus.textContent='Offline — workouts remain saved locally.';return;}
+ if(manual&&!confirm('Merge workouts on this browser with '+user.email+'? Confirm all local workouts belong to you. Account workouts are stored separately on this browser.'))return;
+ syncing=true;syncButton.disabled=true;
  const key=window.argusWorkoutKey();
  const valid=x=>x&&typeof x.id==='string'&&x.id.length>0&&x.id.length<=200&&typeof x.Date==='string'&&typeof x.Sport==='string'&&Number.isFinite(x.seconds)&&x.seconds>0&&Number.isFinite(x.km)&&x.km>=0;
  try{
@@ -60,15 +69,15 @@ syncButton.onclick=async()=>{
  const ids=new Set(remote.map(x=>x.id)),fresh=local.filter(x=>!ids.has(x.id));
  for(let i=0;i<fresh.length;i+=20){if(epoch!==profileEpoch)return;const {error}=await client.from('argus_workouts').upsert(fresh.slice(i,i+20).map(x=>({user_id:user.id,workout_id:x.id,payload:x})),{onConflict:'user_id,workout_id',ignoreDuplicates:true});if(error)throw error;}
  if(epoch!==profileEpoch)return;if(localStorage.getItem(key)!==raw)throw Error('Local workouts changed during sync; retry');
- const localIds=new Set(local.map(x=>x.id)),incoming=remote.filter(x=>!localIds.has(x.id));localStorage.setItem(key,JSON.stringify([...local,...incoming]));window.dispatchEvent(new Event('argus:cloud-workouts'));syncStatus.textContent='Sync completed '+new Date().toLocaleString()+' — '+incoming.length+' downloaded; '+fresh.length+' submitted.';
- }catch(e){if(epoch===profileEpoch)syncStatus.textContent=(e.message||'Sync failed')+'; retry safely. Cloud upload may be partial.';}finally{syncButton.disabled=false;}
-};
+ const localIds=new Set(local.map(x=>x.id)),incoming=remote.filter(x=>!localIds.has(x.id));if(incoming.length){localStorage.setItem(key,JSON.stringify([...local,...incoming]));window.dispatchEvent(new Event('argus:cloud-workouts'));}syncStatus.textContent='Sync completed '+new Date().toLocaleString()+' — '+incoming.length+' downloaded; '+fresh.length+' submitted.';
+ }catch(e){if(epoch===profileEpoch)syncStatus.textContent=(e.message||'Sync failed')+'; retry safely. Cloud upload may be partial.';}finally{syncing=false;syncButton.disabled=false;if(queued){queued=false;scheduleSync();}}
+}
 function show(session){
  syncPanel.hidden=!session?.user||recovery;if(session?.user?.id!==activeUser?.id)syncStatus.textContent='';
  cloud.hidden=!session?.user||recovery;cloudStatus.textContent='';
  cancel.hidden=!recovery;password.autocomplete=recovery?'new-password':'current-password';shortcut.textContent=session?.user?'My account':'Account';
  const user=session?.user||null; profile.hidden=!user||recovery;
- if(user?.id!==activeUser?.id){activeUser=user;const epoch=++profileEpoch;window.argusWorkoutUser=user?.id||null;window.dispatchEvent(new Event('argus:cloud-workouts'));nameInput.value='';paintName('');profileStatus.textContent='';profile.querySelector('[data-joined]').textContent=user?'Member since '+new Date(user.created_at).toLocaleDateString():'';if(user)setTimeout(()=>{if(epoch===profileEpoch)loadProfile(user,epoch);},0);}
+ if(user?.id!==activeUser?.id){clearTimeout(syncTimer);activeUser=user;auto.checked=!!user&&localStorage.getItem(autoKey())==='yes';const epoch=++profileEpoch;window.argusWorkoutUser=user?.id||null;window.dispatchEvent(new Event('argus:cloud-workouts'));nameInput.value='';paintName('');profileStatus.textContent='';profile.querySelector('[data-joined]').textContent=user?'Member since '+new Date(user.created_at).toLocaleDateString():'';if(user)setTimeout(()=>{if(epoch===profileEpoch){loadProfile(user,epoch);scheduleSync();}},0);}
 
  root.querySelector('[data-account-user]').textContent=session?.user?.email||'Guest mode';
  root.querySelector('[data-signout]').hidden=!session;
@@ -100,6 +109,6 @@ try{
  client=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
  client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY')recovery=true;show(session);});
  show((await client.auth.getSession()).data.session);
- status.textContent='Account service ready. Manual cloud workout storage available; automatic sync is not enabled.';
+ status.textContent='Account service ready. Cloud workout storage available. Automatic sync is optional.';
  buttons.forEach(b=>b.disabled=false);
 }catch(e){status.textContent='Account service unavailable. Guest mode remains available.';}
