@@ -7,12 +7,16 @@ const password=root.querySelector('[type=password]');
 const buttons=[...root.querySelectorAll('button')];
 const redirect=location.origin+location.pathname;
 let client, recovery=false, activeUser=null, profileEpoch=0;
-const profile=document.createElement('div'); profile.hidden=true; profile.innerHTML=`<div class="argus-profile-head"><strong data-initials>AP</strong><div><h3 data-display>My profile</h3><p data-joined></p></div></div><label>Display name <input data-name maxlength="100" autocomplete="name"></label><button type="button" data-profile-save>Save cloud profile</button><p data-profile-status role="status"></p>`; root.append(profile);
+const profile=document.createElement('div'); profile.hidden=true; profile.className='argus-cloud-profile'; profile.innerHTML=`<div class="argus-profile-head"><strong data-initials>AP</strong><div><h3 data-display>My profile</h3><p data-joined></p></div></div><label>Display name <input data-name maxlength="100" autocomplete="name"></label><button type="button" data-profile-save>Save cloud profile</button><p data-profile-status role="status"></p>`; root.append(profile);
+const shortcut=document.createElement('button');shortcut.type='button';shortcut.className='argus-account-shortcut';shortcut.textContent='Account';shortcut.onclick=()=>{location.hash='settings';root.scrollIntoView({block:'start'});};(document.querySelector('header')||document.querySelector('main')).prepend(shortcut);
+const change=document.createElement('button');change.type='button';change.textContent='Change password';profile.append(change);change.onclick=()=>{recovery=true;password.value='';password.autocomplete='new-password';show({user:activeUser});password.focus();};
+const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancel password change';cancel.hidden=true;root.append(cancel);cancel.onclick=()=>{recovery=false;password.value='';show({user:activeUser});};
 const nameInput=profile.querySelector('[data-name]'), profileStatus=profile.querySelector('[data-profile-status]'), saveProfile=profile.querySelector('[data-profile-save]');
-function paintName(name){profile.querySelector('[data-display]').textContent=name||'My profile';profile.querySelector('[data-initials]').textContent=(name.trim().split(/\\s+/).map(s=>s[0]).join('').slice(0,2)||'AP').toUpperCase();}
+function paintName(name){profile.querySelector('[data-display]').textContent=name||'My profile';profile.querySelector('[data-initials]').textContent=(name.trim().split(/\s+/).map(s=>s[0]).join('').slice(0,2)||'AP').toUpperCase();}
 async function loadProfile(user,epoch){saveProfile.disabled=true;profileStatus.textContent='Loading cloud profile…';try{const {data,error}=await client.from('argus_profiles').select('display_name').eq('user_id',user.id).maybeSingle();if(epoch!==profileEpoch)return;if(error)throw error;nameInput.value=data?.display_name||'';paintName(nameInput.value);profileStatus.textContent='Cloud profile ready';saveProfile.disabled=false;}catch(e){if(epoch===profileEpoch)profileStatus.textContent=e.message||'Profile unavailable';}}
 saveProfile.onclick=async()=>{const user=activeUser,epoch=profileEpoch;if(!user)return;saveProfile.disabled=true;try{const name=nameInput.value.trim();const {error}=await client.from('argus_profiles').upsert({user_id:user.id,display_name:name,updated_at:new Date().toISOString()});if(epoch!==profileEpoch)return;if(error)throw error;paintName(name);profileStatus.textContent='Profile saved to cloud.';}catch(e){if(epoch===profileEpoch)profileStatus.textContent=e.message||'Save failed';}finally{if(epoch===profileEpoch)saveProfile.disabled=false;}};
 function show(session){
+ cancel.hidden=!recovery;password.autocomplete=recovery?'new-password':'current-password';shortcut.textContent=session?.user?'My account':'Account';
  const user=session?.user||null; profile.hidden=!user||recovery;
  if(user?.id!==activeUser?.id){activeUser=user;const epoch=++profileEpoch;nameInput.value='';paintName('');profileStatus.textContent='';profile.querySelector('[data-joined]').textContent=user?'Member since '+new Date(user.created_at).toLocaleDateString():'';if(user)setTimeout(()=>{if(epoch===profileEpoch)loadProfile(user,epoch);},0);}
 
@@ -28,7 +32,7 @@ async function act(action){
  buttons.forEach(b=>b.disabled=true);
  try{
  let result;
- if(action==='out'){result=await client.auth.signOut();recovery=false;}
+ if(action==='out'){result=await client.auth.signOut();recovery=false;show(null);}
  else if(action==='reset'){if(!email.reportValidity())return;result=await client.auth.resetPasswordForEmail(email.value,{redirectTo:redirect});}
  else if(action==='save'){if(password.value.length<8)throw Error('Use at least 8 characters.');result=await client.auth.updateUser({password:password.value});}
  else {if(!form.reportValidity())return;const credentials={email:email.value,password:password.value};result=action==='signup'?await client.auth.signUp({...credentials,options:{emailRedirectTo:redirect}}):await client.auth.signInWithPassword(credentials);}
