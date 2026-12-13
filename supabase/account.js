@@ -22,7 +22,7 @@ async function cloudAction(upload){
  const controls=[...cloud.querySelectorAll('button')];controls.forEach(b=>b.disabled=true);
  try{
  if(upload){
- const rows=JSON.parse(localStorage.getItem('argus-workouts-v1')||'[]');
+ const rows=JSON.parse(localStorage.getItem(window.argusWorkoutKey())||'[]');
  if(!Array.isArray(rows)||rows.some(x=>!x||typeof x.id!=='string'||!x.id||x.id.length>200))throw Error('Invalid local workout IDs. Export a local backup first.');
  if(!rows.length){cloudStatus.textContent='No local workouts to upload.';return;}
  if(!confirm('Upload '+rows.length+' local workouts to '+user.email+'? Existing cloud records with the same ID will be left unchanged.'))return;
@@ -45,11 +45,14 @@ cloud.querySelector('[data-upload]').onclick=()=>cloudAction(true);
 cloud.querySelector('[data-download]').onclick=()=>cloudAction(false);
 const syncPanel=document.createElement('div');syncPanel.hidden=true;syncPanel.className='argus-cloud-profile';syncPanel.innerHTML='<h3>Workout sync</h3><p>Preview: merge new workout IDs only. Edits and deletions are not synced. Use only on a device with workouts belonging to your account.</p><button type="button">Sync now</button><p role="status"></p>';root.append(syncPanel);
 const syncButton=syncPanel.querySelector('button'),syncStatus=syncPanel.querySelector('[role=status]');
+const migrate=document.createElement('button');migrate.type='button';migrate.textContent='Copy existing guest workouts';syncPanel.append(migrate);
+migrate.onclick=()=>{if(!activeUser||recovery)return;try{const guest=JSON.parse(localStorage.getItem('argus-workouts-v1')||'[]'),key=window.argusWorkoutKey(),own=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(guest)||!Array.isArray(own)||[...guest,...own].some(x=>!x||typeof x.id!=='string'||!x.id))throw Error('Invalid workout data');if(!confirm('Copy guest workouts into '+activeUser.email+'? Only continue if they belong to you. Guest originals remain unchanged.'))return;const ids=new Set(own.map(x=>x.id)),extra=guest.filter(x=>{if(ids.has(x.id))return false;ids.add(x.id);return true;});localStorage.setItem(key,JSON.stringify([...own,...extra]));window.dispatchEvent(new Event('argus:cloud-workouts'));syncStatus.textContent=extra.length+' guest workouts copied.';}catch(e){syncStatus.textContent=e.message||'Copy failed';}};
+
 syncButton.onclick=async()=>{
  const user=activeUser,epoch=profileEpoch;if(!user||recovery)return;
- if(!confirm('Merge workouts on this browser with '+user.email+'? Confirm all local workouts belong to you. Cloud workouts will remain on this browser after sign out.'))return;
+ if(!confirm('Merge workouts on this browser with '+user.email+'? Confirm all local workouts belong to you. Account workouts are stored separately on this browser.'))return;
  syncButton.disabled=true;
- const key='argus-workouts-v1';
+ const key=window.argusWorkoutKey();
  const valid=x=>x&&typeof x.id==='string'&&x.id.length>0&&x.id.length<=200&&typeof x.Date==='string'&&typeof x.Sport==='string'&&Number.isFinite(x.seconds)&&x.seconds>0&&Number.isFinite(x.km)&&x.km>=0;
  try{
  const raw=localStorage.getItem(key),local=JSON.parse(raw||'[]');if(!Array.isArray(local)||!local.every(valid))throw Error('Invalid local workout data');
@@ -65,7 +68,7 @@ function show(session){
  cloud.hidden=!session?.user||recovery;cloudStatus.textContent='';
  cancel.hidden=!recovery;password.autocomplete=recovery?'new-password':'current-password';shortcut.textContent=session?.user?'My account':'Account';
  const user=session?.user||null; profile.hidden=!user||recovery;
- if(user?.id!==activeUser?.id){activeUser=user;const epoch=++profileEpoch;nameInput.value='';paintName('');profileStatus.textContent='';profile.querySelector('[data-joined]').textContent=user?'Member since '+new Date(user.created_at).toLocaleDateString():'';if(user)setTimeout(()=>{if(epoch===profileEpoch)loadProfile(user,epoch);},0);}
+ if(user?.id!==activeUser?.id){activeUser=user;const epoch=++profileEpoch;window.argusWorkoutUser=user?.id||null;window.dispatchEvent(new Event('argus:cloud-workouts'));nameInput.value='';paintName('');profileStatus.textContent='';profile.querySelector('[data-joined]').textContent=user?'Member since '+new Date(user.created_at).toLocaleDateString():'';if(user)setTimeout(()=>{if(epoch===profileEpoch)loadProfile(user,epoch);},0);}
 
  root.querySelector('[data-account-user]').textContent=session?.user?.email||'Guest mode';
  root.querySelector('[data-signout]').hidden=!session;
@@ -85,7 +88,7 @@ async function act(action){
  else {if(!form.reportValidity())return;const credentials={email:email.value,password:password.value};result=action==='signup'?await client.auth.signUp({...credentials,options:{emailRedirectTo:redirect}}):await client.auth.signInWithPassword(credentials);}
  if(result.error)throw result.error;
  if(action==='save'){recovery=false;show((await client.auth.getSession()).data.session);}
- status.textContent=action==='signup'?'Registration submitted. Check your email if confirmation is required.':action==='reset'?'If eligible, a recovery email has been requested.':action==='out'?'Signed out. Local workouts remain on this device.':action==='save'?'Password updated.':'Signed in.';
+ status.textContent=action==='signup'?'Registration submitted. Check your email if confirmation is required.':action==='reset'?'If eligible, a recovery email has been requested.':action==='out'?'Signed out. Guest workout history restored.':action==='save'?'Password updated.':'Signed in.';
  password.value='';
  }catch(e){status.textContent=e.message||'Account request failed.';}
  finally{buttons.forEach(b=>b.disabled=false);}
