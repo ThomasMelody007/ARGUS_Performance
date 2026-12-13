@@ -34,7 +34,7 @@ async function cloudAction(upload){
  }
  if(epoch===profileEpoch)cloudStatus.textContent=count+' workouts processed. Existing cloud IDs were skipped.';
  }else{
- const records=[];for(let i=0;;i+=100){if(epoch!==profileEpoch)return;const {data,error}=await client.from('argus_workouts').select('payload').eq('user_id',user.id).order('workout_id').range(i,i+99);if(error)throw error;records.push(...data.map(x=>x.payload));if(data.length<100)break;}
+ const records=[];for(let i=0;;i+=100){if(epoch!==profileEpoch)return;const {data,error}=await client.from('argus_workouts').select('payload').eq('user_id',user.id).eq('deleted',false).order('workout_id').range(i,i+99);if(error)throw error;records.push(...data.map(x=>x.payload));if(data.length<100)break;}
  if(epoch!==profileEpoch)return;
  const blob=new Blob([JSON.stringify(records,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='argus-cloud-workouts.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);cloudStatus.textContent=records.length+' cloud workouts downloaded.';
  }
@@ -43,16 +43,16 @@ async function cloudAction(upload){
 }
 cloud.querySelector('[data-upload]').onclick=()=>cloudAction(true);
 cloud.querySelector('[data-download]').onclick=()=>cloudAction(false);
-const syncPanel=document.createElement('div');syncPanel.hidden=true;syncPanel.className='argus-cloud-profile';syncPanel.innerHTML='<h3>Workout sync</h3><p>Preview: merge new workout IDs only. Edits and deletions are not synced. Use only on a device with workouts belonging to your account.</p><button type="button">Sync now</button><p role="status"></p>';root.append(syncPanel);
+const syncPanel=document.createElement('div');syncPanel.hidden=true;syncPanel.className='argus-cloud-profile';syncPanel.innerHTML='<h3>Workout sync</h3><p>Revision-aware sync: edits and deletions are tracked after the first successful sync. Conflicts require review.</p><button type="button">Sync now</button><p role="status"></p>';root.append(syncPanel);
 const syncButton=syncPanel.querySelector('button'),syncStatus=syncPanel.querySelector('[role=status]');
 const migrate=document.createElement('button');migrate.type='button';migrate.textContent='Copy existing guest workouts';syncPanel.append(migrate);
 migrate.onclick=()=>{if(!activeUser||recovery)return;try{const guest=JSON.parse(localStorage.getItem('argus-workouts-v1')||'[]'),key=window.argusWorkoutKey(),own=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(guest)||!Array.isArray(own)||[...guest,...own].some(x=>!x||typeof x.id!=='string'||!x.id))throw Error('Invalid workout data');if(!confirm('Copy guest workouts into '+activeUser.email+'? Only continue if they belong to you. Guest originals remain unchanged.'))return;const ids=new Set(own.map(x=>x.id)),extra=guest.filter(x=>{if(ids.has(x.id))return false;ids.add(x.id);return true;});localStorage.setItem(key,JSON.stringify([...own,...extra]));window.dispatchEvent(new Event('argus:cloud-workouts'));syncStatus.textContent=extra.length+' guest workouts copied.';}catch(e){syncStatus.textContent=e.message||'Copy failed';}};
 
-const autoLabel=document.createElement('label');autoLabel.style.display='flex';autoLabel.style.alignItems='center';autoLabel.innerHTML='<input type="checkbox" style="width:auto"> Enable automatic sync on this device (new workouts only)';syncPanel.prepend(autoLabel);const auto=autoLabel.querySelector('input');
+const autoLabel=document.createElement('label');autoLabel.style.display='flex';autoLabel.style.alignItems='center';autoLabel.innerHTML='<input type="checkbox" style="width:auto"> Enable automatic sync on this device';syncPanel.prepend(autoLabel);const auto=autoLabel.querySelector('input');
 let syncTimer, syncing=false, queued=false;
 const autoKey=()=> 'argus-auto-sync:'+activeUser?.id;
 function scheduleSync(){if(!activeUser||recovery||!auto.checked)return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>runSync(false),1500);}
-auto.onchange=()=>{if(!activeUser)return;if(auto.checked&&!confirm('Enable automatic upload and download of new workout IDs for '+activeUser.email+' on this device? Edits and deletions do not sync; deleted local workouts may reappear.')){auto.checked=false;return;}localStorage.setItem(autoKey(),auto.checked?'yes':'no');if(auto.checked)scheduleSync();else clearTimeout(syncTimer);};
+auto.onchange=()=>{if(!activeUser)return;if(auto.checked&&!confirm('Enable automatic upload and download of new workout IDs for '+activeUser.email+' on this device? Edits and deletions are tracked after the first successful sync.')){auto.checked=false;return;}localStorage.setItem(autoKey(),auto.checked?'yes':'no');if(auto.checked)scheduleSync();else clearTimeout(syncTimer);};
 window.addEventListener('argus:workouts-changed',scheduleSync);
 window.addEventListener('online',scheduleSync);
 syncButton.onclick=()=>runSync(true);
@@ -65,11 +65,30 @@ async function runSync(manual){
  const valid=x=>x&&typeof x.id==='string'&&x.id.length>0&&x.id.length<=200&&typeof x.Date==='string'&&typeof x.Sport==='string'&&Number.isFinite(x.seconds)&&x.seconds>0&&Number.isFinite(x.km)&&x.km>=0;
  try{
  const raw=localStorage.getItem(key),local=JSON.parse(raw||'[]');if(!Array.isArray(local)||!local.every(valid))throw Error('Invalid local workout data');
- const remote=[];for(let i=0;;i+=100){const {data,error}=await client.from('argus_workouts').select('workout_id,payload').eq('user_id',user.id).order('workout_id').range(i,i+99);if(error)throw error;if(epoch!==profileEpoch)return;for(const row of data){if(!valid(row.payload)||row.payload.id!==row.workout_id)throw Error('Invalid cloud workout');remote.push(row.payload);}if(data.length<100)break;}
- const ids=new Set(remote.map(x=>x.id)),fresh=local.filter(x=>!ids.has(x.id));
- for(let i=0;i<fresh.length;i+=20){if(epoch!==profileEpoch)return;const {error}=await client.from('argus_workouts').upsert(fresh.slice(i,i+20).map(x=>({user_id:user.id,workout_id:x.id,payload:x})),{onConflict:'user_id,workout_id',ignoreDuplicates:true});if(error)throw error;}
+ const metaKey='account-revisions:'+user.id;
+ const base=JSON.parse(localStorage.getItem(metaKey)||'{}');
+ const remote=new Map();
+ for(let i=0;;i+=100){const {data,error}=await client.from('argus_workouts').select('workout_id,payload,revision,deleted').eq('user_id',user.id).order('workout_id').range(i,i+99);if(error)throw error;if(epoch!==profileEpoch)return;for(const row of data){if(!valid(row.payload)||row.payload.id!==row.workout_id||!Number.isSafeInteger(row.revision))throw Error('Invalid cloud workout');remote.set(row.workout_id,row);}if(data.length<100)break;}
+ const own=new Map(local.map(x=>[x.id,x])),next=[],meta=Object.create(null);let changes=0,conflicts=0;
+ for(const id of new Set([...own.keys(),...remote.keys(),...Object.keys(base)])){
+ if(epoch!==profileEpoch)return;
+ const l=own.get(id),r=remote.get(id),b=Object.prototype.hasOwnProperty.call(base,id)?base[id]:null;
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const dirty=b&&!b.deleted?(!l||!same(l,b.payload)):!!l;
+ if(r?.deleted){meta[id]=r;if(l&&dirty)conflicts++;continue;}
+ if(r&&b&&dirty&&r.revision!==b.revision){conflicts++;if(l)next.push(l);meta[id]=b;continue;}
+ if(r&&!b&&l&&!same(l,r.payload)){conflicts++;next.push(l);continue;}
+ if(r&&b&&dirty||!r&&l){
+ const payload=l||r.payload,deleted=!l;
+ const {data,error}=await client.rpc('argus_apply_workout',{p_id:id,p_expected:r?.revision||0,p_payload:payload,p_deleted:deleted});if(error)throw error;if(epoch!==profileEpoch)return;
+ if(!data){conflicts++;if(l)next.push(l);if(b)meta[id]=b;continue;}
+ meta[id]={workout_id:id,payload,revision:(r?.revision||0)+1,deleted};if(l)next.push(l);changes++;continue;
+ }
+ if(r){meta[id]=r;next.push(r.payload);}else if(l)next.push(l);
+ }
  if(epoch!==profileEpoch)return;if(localStorage.getItem(key)!==raw)throw Error('Local workouts changed during sync; retry');
- const localIds=new Set(local.map(x=>x.id)),incoming=remote.filter(x=>!localIds.has(x.id));if(incoming.length){localStorage.setItem(key,JSON.stringify([...local,...incoming]));window.dispatchEvent(new Event('argus:cloud-workouts'));}syncStatus.textContent='Sync completed '+new Date().toLocaleString()+' — '+incoming.length+' downloaded; '+fresh.length+' submitted.';
+ localStorage.setItem(metaKey,JSON.stringify(meta));if(JSON.stringify(next)!==JSON.stringify(local)){localStorage.setItem(key,JSON.stringify(next));window.dispatchEvent(new Event('argus:cloud-workouts'));}
+ syncStatus.textContent='Sync completed '+new Date().toLocaleString()+' — '+changes+' changes submitted; '+conflicts+' conflicts (review before retrying).';
  }catch(e){if(epoch===profileEpoch)syncStatus.textContent=(e.message||'Sync failed')+'; retry safely. Cloud upload may be partial.';}finally{syncing=false;syncButton.disabled=false;if(queued){queued=false;scheduleSync();}}
 }
 function show(session){
