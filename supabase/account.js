@@ -342,6 +342,28 @@ const key=window.argusWorkoutKey(),existing=JSON.parse(localStorage.getItem(key)
 const updates={...p.values,[key]:JSON.stringify([...merged.values()]),[autoKey()]:'no',[prefOpt()]:'no',[calOpt()]:'no',[logOpt()]:'no',[wellOpt()]:'no'};
 const old=Object.entries(updates).map(([k])=>[k,localStorage.getItem(k)]);try{for(const [k,v] of Object.entries(updates))localStorage.setItem(k,v);}catch(e){for(const [k,v] of old){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}throw e;}location.reload();
 }catch(e){alert(e.message||'Backup restoration failed');}finally{restoreAccount.value='';}};
+
+// First-device restoration: only populate categories without meaningful local data.
+async function restoreNewDevice(user,epoch){
+ const marker='account-initial-restore:'+user.id;
+ if(localStorage.getItem(marker)==='yes'||!legacyOwnerMatches())return false;
+ const specs=[
+ ['argus_preferences',prefKeys.every(k=>localStorage.getItem(k)===null),p=>p&&typeof p==='object'&&!Array.isArray(p)&&Object.entries(p).every(([k,v])=>prefKeys.includes(k)&&validPreference(k,v)),p=>p],
+ ['argus_calendars',!Object.keys(JSON.parse(localStorage.getItem('argus-calendar-v1')||'{}')).length,validCalendar,p=>({'argus-calendar-v1':JSON.stringify(p)})],
+ ['argus_training_logs',logKeys.every(k=>JSON.parse(localStorage.getItem('argus-'+k)||'[]').length===0),validLogs,p=>Object.fromEntries(logKeys.map(k=>['argus-'+k,JSON.stringify(p[k])]))]
+ ];
+ const next={};
+ for(const [table,empty,validate,convert] of specs){
+ if(!empty)continue;
+ const {data,error}=await client.from(table).select('payload').eq('user_id',user.id).maybeSingle();
+ if(error)throw error;if(data){if(!validate(data.payload))throw Error('Invalid cloud snapshot: '+table);Object.assign(next,convert(data.payload));}
+ }
+ if(epoch!==profileEpoch||activeUser?.id!==user.id||switching)return false;
+ const old=Object.fromEntries(Object.keys(next).map(k=>[k,localStorage.getItem(k)]));
+ try{for(const [k,v] of Object.entries(next))localStorage.setItem(k,v);localStorage.setItem(marker,'yes');}
+ catch(e){for(const [k,v] of Object.entries(old)){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}throw e;}
+ return Object.keys(next).length>0;
+}
 let startupReady=false, switching=false;
 function lockDashboard(){document.body.classList.remove("account-ready");document.getElementById("accountStartupNotice").hidden=false;}
 function show(session){
@@ -401,7 +423,7 @@ try{
  client=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
  client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY')recovery=true;show(session);});
  const initial=await client.auth.getSession();if(initial.error)throw initial.error;show(initial.data.session);
- if(!switching){await window.argusStartApp();startupReady=true;show(initial.data.session);}
+ if(!switching){if(activeUser){try{await restoreNewDevice(activeUser,profileEpoch);}catch(e){status.textContent='Initial cloud restore failed: '+e.message;}}if(!switching){await window.argusStartApp();startupReady=true;show(initial.data.session);}}
  status.textContent='Account service ready. Cloud workout storage available. Automatic sync is optional.';
  buttons.forEach(b=>b.disabled=false);
 }catch(e){lockDashboard();document.getElementById('accountStartupNotice').textContent='Account session could not be verified. Reconnect to the internet and reload to protect your stored data.';status.textContent='Account service unavailable.';}
