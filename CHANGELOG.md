@@ -43,7 +43,7 @@ Suggested prompts: Am I ready to train today? Build me a workout. Review my supp
 | 6 | Supplement history and analytics | Implemented; browser testing pending |
 | 7 | Stock management and restock tracking | Implemented; browser testing pending |
 | 8 | Safety, interactions and ingredient duplication | Partial implementation; reference-based review, clinical checks pending |
-| 9 | Training and recovery integration | Planned |
+| 9 | Training and recovery integration | In progress; automatic day context and recovery summary implemented |
 | 10 | Cloud synchronisation | Planned |
 | 11 | Final validation and changelog | Planned |
 
@@ -86,6 +86,8 @@ Suggested prompts: Am I ready to train today? Build me a workout. Review my supp
 - Stage 8 source audit: NIH ODS vitamin C, calcium, magnesium and general UL FAQ consulted; clarified scope of screening. Prior claims of full source review are not supported; remaining interaction rules and evidence summaries are not clinically validated. Formal GRADE ratings are not provided.
 
 - Stage 8 browser regression fix: explicitly initialise the guest application in the browser test, independent of the external account module, and wait for tab handlers before assertions. Original visibility assertions retained. CI rerun required.
+
+- Stage 9: supplement routines now infer day type from weekly schedule and recorded sessions, with manual override or automatic reset; selected-date training and recovery context displayed. Unknown schedules remain unknown. No automatic dosage or causal performance advice. Browser and integration tests pending.
 
 ## v1.4.0 — Advanced Nutrition (release candidate; not released)
 
