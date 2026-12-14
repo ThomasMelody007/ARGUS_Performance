@@ -22,7 +22,7 @@ This history follows the development stages and preview milestones rather than i
 | 4 | Custom supplements and saved routines | Implemented; browser testing pending |
 | 5 | Scheduling and reminders | Implemented; notification and browser testing pending |
 | 6 | Supplement history and analytics | Implemented; browser testing pending |
-| 7 | Stock management and restock tracking | Planned |
+| 7 | Stock management and restock tracking | Implemented; browser testing pending |
 | 8 | Safety, interactions and ingredient duplication | Planned |
 | 9 | Training and recovery integration | Planned |
 | 10 | Cloud synchronisation | Planned |
@@ -39,6 +39,8 @@ This history follows the development stages and preview milestones rather than i
 - Stage 5: recurring weekday schedules, optional local reminder times, upcoming/due/overdue labels and opt-in browser notifications with daily deduplication. Notifications require an open app and browser support; no background push or historical schedule snapshots yet.
 
 - Stage 6: 7/30/90-day intake history, daily chart, estimated schedule adherence, individual totals grouped by unit, completed scheduled-day streaks and CSV export. Historical estimates use current routines and saved day types; archived or edited schedules are not reconstructed. Unlogged is not proof of missed intake. Browser testing pending.
+
+- Stage 7: stock counts, purchase records, matching-unit intake deductions and undo, estimated supply for fixed weekly routines, low-stock and package expiry indicators, GBP purchase costs and monthly spending. Stock is estimated; package-level consumption and background restock notifications are not implemented. Browser testing pending.
 
 ## v1.4.0 — Advanced Nutrition (release candidate; not released)
 
