@@ -4,6 +4,14 @@
 
 This history follows the development stages and preview milestones rather than implying that each stage was a separately published semantic version.
 
+## Planned development roadmap (not released)
+- v1.2.0: Garmin, WHOOP, Strava and Concept2 integrations, subject to provider API approval and free access; retain manual imports.
+- v1.3.0: adaptive training plans and recovery-aware recommendations.
+- v1.4.0: food diary, macros and meal planning.
+- v1.5.0: interactive GPS maps, splits and elevation analysis.
+- v2.0.0: installable PWA improvements, desktop and iPhone home-screen testing.
+- Keep development separate from main until testing; record implemented features and limitations in each version section.
+
 ## v1.1.1 — Seamless Cloud Sync (in development)
 - Restore preferences, calendar and training logs at startup when local categories are empty.
 - Retrieve initial workouts with pagination, revision metadata and deleted-record filtering.
