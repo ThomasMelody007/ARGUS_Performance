@@ -12,7 +12,36 @@ This history follows the development stages and preview milestones rather than i
 - v2.0.0: installable PWA improvements, desktop and iPhone home-screen testing.
 - Keep development separate from main until testing; record implemented features and limitations in each version section.
 
+## v1.4.0 — Advanced Nutrition (planned)
+
+| Stage | Feature | Status |
+| --- | --- | --- |
+| 1 | Daily food diary | Planned |
+| 2 | Calorie and macronutrient tracking | Planned |
+| 3 | Personal nutritional targets | Planned |
+| 4 | Searchable food database | Planned |
+| 5 | Custom foods and meals | Planned |
+| 6 | Nutrition history and graphs | Planned |
+| 7 | Training-day nutrition recommendations | Planned |
+| 8 | Cloud synchronisation | Planned |
+| 9 | Changelog and validation | Planned |
+
 ## v1.3.0 — Adaptive training (in development)
+
+| Stage | Feature | Status |
+| --- | --- | --- |
+| 1 | Recovery-aware recommendations | Implemented |
+| 2 | Weekly training load analysis | Implemented |
+| 3 | Personalised training goals | Implemented |
+| 4 | Adaptive running progression | Implemented |
+| 5 | Adaptive rowing progression and average split | Implemented |
+| 6 | Adaptive strength training | Implemented |
+| 7 | Training calendar integration | Implemented |
+| 8 | Version updates, refresh improvements and syntax validation | Code complete; device tests pending |
+
+- Updated website, service worker, local launcher and README to v1.3.0.
+- Added distance-weighted rowing split and refresh of adaptive guidance when local inputs change.
+
 - Added recovery-aware advisory recommendations based on today's recovery and sleep records.
 - Added rolling seven-day training duration comparisons and sport breakdowns from the central workout database.
 - Display existing personal training goal and recent running distance with a settings shortcut.
