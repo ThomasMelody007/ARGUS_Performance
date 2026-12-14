@@ -16,3 +16,7 @@ jobs:
           node-version: '22'
       - run: node --check app.js
       - run: node --test tests/supplement-safety.test.cjs
+
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/nutrition-browser.test.cjs
