@@ -75,6 +75,8 @@ Suggested prompts: Am I ready to train today? Build me a workout. Review my supp
 
 - Stage 8 follow-up: checked NIH ODS magnesium and calcium upper-limit references; added supplemental magnesium and conservative adult calcium screening thresholds with scope notes. Other evidence and interaction rules still require review. No formal evidence grade or clinical validation claimed.
 
+- Stage 8 verification: added Node regression tests for ingredient aliases, vitamin D IU conversion, mass conversion and invalid quantities. Tests are provided but execution and browser validation are not confirmed. Correction: earlier threshold entries cite NIH references but independent source verification was not performed in that commit. Evidence summaries are descriptive, not formal GRADE ratings.
+
 ## v1.4.0 — Advanced Nutrition (release candidate; not released)
 
 | Stage | Feature | Status |
