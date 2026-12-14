@@ -73,6 +73,8 @@ Suggested prompts: Am I ready to train today? Build me a workout. Review my supp
 
 - Stage 8 follow-up: outcome-specific evidence summaries and safer evidence lookup. Formal evidence grading, independent source verification and browser validation remain pending.
 
+- Stage 8 follow-up: checked NIH ODS magnesium and calcium upper-limit references; added supplemental magnesium and conservative adult calcium screening thresholds with scope notes. Other evidence and interaction rules still require review. No formal evidence grade or clinical validation claimed.
+
 ## v1.4.0 — Advanced Nutrition (release candidate; not released)
 
 | Stage | Feature | Status |
