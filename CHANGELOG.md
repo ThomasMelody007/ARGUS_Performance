@@ -91,6 +91,8 @@ Suggested prompts: Am I ready to train today? Build me a workout. Review my supp
 
 - Stage 9: pre/post-training routine status, recorded-session context, training/rest/unknown day adherence comparison, and optional-session classification. No automatic dosage or timing advice. Integration tests pending.
 
+- Stage 9: selected-date food diary totals with missing nutrient indicators, daily recovery and supplement adherence history, and automated nutrition aggregation regression test. CI execution pending.
+
 ## v1.4.0 — Advanced Nutrition (release candidate; not released)
 
 | Stage | Feature | Status |
