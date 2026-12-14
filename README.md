@@ -2,7 +2,7 @@
 
 **Engineered for athletic development**
 
-Version 1.1.0 — Accounts, cloud sync and mobile
+Version 1.1.1 — Accounts, cloud sync and mobile
 
 A responsive personal training hub for running, rowing, strength, mobility, nutrition and recovery.
 
@@ -26,3 +26,7 @@ Training guidance is general information, not medical advice.
 
 ## Release verification
 Code-level tests have been performed. Real device, fitness export, offline and end-to-end browser verification remain outstanding.
+
+## v1.1.1 — Seamless Cloud Sync
+
+The development build offers initial cloud restoration on empty devices, consent-based wellness retrieval, Sync Everything, a device-local last successful full sync timestamp and expandable advanced cloud settings. Differing snapshots require manual review. Back up existing data before testing. Run `Start-local.bat` and open http://localhost:8782. Live cross-device testing is pending.
