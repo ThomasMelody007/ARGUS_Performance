@@ -12,6 +12,12 @@ This history follows the development stages and preview milestones rather than i
 - v2.0.0: installable PWA improvements, desktop and iPhone home-screen testing.
 - Keep development separate from main until testing; record implemented features and limitations in each version section.
 
+## v1.2.0 — Fitness integrations (in development)
+- Added a central fitness integrations hub in Performance for Garmin, Strava, WHOOP, Concept2 and Apple Health.
+- Linked provider cards to existing single-file or bulk import controls.
+- Clearly label manual imports and disconnected providers; automatic API connections are not implemented yet.
+- Browser interaction testing remains outstanding.
+
 ## v1.1.1 — Seamless Cloud Sync (in development)
 - Restore preferences, calendar and training logs at startup when local categories are empty.
 - Retrieve initial workouts with pagination, revision metadata and deleted-record filtering.
