@@ -16,7 +16,7 @@ A responsive personal training hub for running, rowing, strength, mobility, nutr
 
 ## Advanced Nutrition
 - Daily food diary, portion-scaled calories and macros, optional training/rest targets.
-- Open Food Facts lookup and native barcode scanning where supported; manual fallback.
+- Open Food Facts lookup and native barcode scanning with ZXing browser fallback (internet required for initial library load); manual fallback.
 - Saved foods and meal templates, 7/30/90-day trends, bodyweight history and training guidance.
 - Opt-in wellness cloud snapshots; conflicts require manual review.
 

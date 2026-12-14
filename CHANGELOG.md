@@ -44,6 +44,8 @@ This history follows the development stages and preview milestones rather than i
 
 - Stage 9: updated version and cache identifiers, README and release checklist; close barcode camera and lookup when changing diary dates. Live browser, provider, account isolation and cross-device tests remain release gates.
 
+- Stage 9 follow-up: native barcode detection now falls back to pinned ZXing browser library loaded on demand; camera permissions, CDN loading and actual device scanning require testing.
+
 ## v1.3.0 — Adaptive training (in development)
 
 | Stage | Feature | Status |
