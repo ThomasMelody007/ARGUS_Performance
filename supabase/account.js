@@ -395,10 +395,36 @@ async function retrieveInitialWorkouts(user,epoch){
  if(!Object.keys(meta).length)return;
  try{localStorage.setItem(key,JSON.stringify(rows));localStorage.setItem(metaKey,JSON.stringify(meta));}catch(e){if(raw===null)localStorage.removeItem(key);else localStorage.setItem(key,raw);localStorage.removeItem(metaKey);throw e;}
 }
+const allPanel=document.createElement('div');allPanel.className='argus-cloud-profile';allPanel.hidden=true;allPanel.innerHTML='<h3>Cloud synchronisation</h3><button type="button">Sync Everything</button><p role="status">Ready</p>';syncPanel.before(allPanel);
+const allButton=allPanel.querySelector('button'),allStatus=allPanel.querySelector('p');
+allButton.onclick=async()=>{
+ const user=activeUser,epoch=profileEpoch;if(!user||!legacyOwnerMatches()||syncing||recovery)return;
+ if(!confirm('Sync workouts and check all cloud backups, including wellness information? Existing differing snapshots will not be overwritten.'))return;
+ allButton.disabled=true;allStatus.textContent='Synchronising…';const results=[];
+ try{
+ await runSync(false);if(epoch!==profileEpoch)return;results.push('Workouts: '+syncStatus.textContent);
+ const specs=[
+ ['Preferences','argus_preferences',prefSnapshot,p=>p&&typeof p==='object'&&!Array.isArray(p)&&Object.entries(p).every(([k,v])=>prefKeys.includes(k)&&validPreference(k,v))],
+ ['Calendar','argus_calendars',()=>JSON.parse(localStorage.getItem('argus-calendar-v1')||'{}'),validCalendar],
+ ['Training logs','argus_training_logs',()=>Object.fromEntries(logKeys.map(k=>[k,JSON.parse(localStorage.getItem('argus-'+k)||'[]')])),validLogs],
+ ['Wellness','argus_wellness',wellnessSnapshot,validWellness]];
+ const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+ for(const [label,table,snapshot,valid] of specs){
+ if(epoch!==profileEpoch||switching)return;
+ try{const local=snapshot();if(!valid(local))throw Error('Invalid local data');
+ const {data,error}=await client.from(table).select('payload').eq('user_id',user.id).maybeSingle();if(error)throw error;if(epoch!==profileEpoch||switching)return;
+ if(!data){const {error}=await client.from(table).insert({user_id:user.id,payload:local});if(error)throw error;results.push(label+': backed up');}
+ else results.push(label+': '+(JSON.stringify(canonical(local))===JSON.stringify(canonical(data.payload))?'up to date':'different — review individual controls'));
+ }catch(e){results.push(label+': '+e.message);}
+ }
+ if(epoch===profileEpoch)allStatus.textContent=results.join(' | ');
+ }catch(e){if(epoch===profileEpoch)allStatus.textContent=e.message;}finally{allButton.disabled=false;}
+};
 let startupReady=false, switching=false;
 function lockDashboard(){document.body.classList.remove("account-ready");document.getElementById("accountStartupNotice").hidden=false;}
 function show(session){
  if(switching)return;
+ allPanel.hidden=!session?.user||recovery;
  if(session?.user?.id!==activeUser?.id)lockDashboard();
  if(session?.user?.id!==activeUser?.id){conflictPanel.hidden=true;conflictPanel.replaceChildren();}
  restoreAccountButton.hidden=!session?.user||recovery;
