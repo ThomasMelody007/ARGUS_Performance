@@ -422,11 +422,12 @@ allButton.onclick=async()=>{
  if(epoch===profileEpoch){allStatus.textContent=results.join(' | ');if(results.length===5&&/Sync completed .*; 0 conflicts/.test(results[0])&&results.slice(1).every(x=>x.endsWith(': up to date')||x.endsWith(': backed up'))){localStorage.setItem('account-last-full-sync:'+user.id,new Date().toISOString());paintLastSync(user);}}
  }catch(e){if(epoch===profileEpoch)allStatus.textContent=e.message;}finally{allButton.disabled=false;}
 };
+const advancedSync=document.createElement('details');advancedSync.className='argus-cloud-profile';const advancedTitle=document.createElement('summary');advancedTitle.textContent='Advanced cloud settings';advancedSync.append(advancedTitle);allPanel.after(advancedSync);for(const panel of [syncPanel,cloud,prefPanel,calPanel,logPanel,wellnessPanel])advancedSync.append(panel);
 let startupReady=false, switching=false;
 function lockDashboard(){document.body.classList.remove("account-ready");document.getElementById("accountStartupNotice").hidden=false;}
 function show(session){
  if(switching)return;
- allPanel.hidden=!session?.user||recovery;paintLastSync(session?.user);if(session?.user?.id!==activeUser?.id)allStatus.textContent='Ready';
+ advancedSync.hidden=!session?.user||recovery;allPanel.hidden=!session?.user||recovery;paintLastSync(session?.user);if(session?.user?.id!==activeUser?.id)allStatus.textContent='Ready';
  if(session?.user?.id!==activeUser?.id)lockDashboard();
  if(session?.user?.id!==activeUser?.id){conflictPanel.hidden=true;conflictPanel.replaceChildren();}
  restoreAccountButton.hidden=!session?.user||recovery;
