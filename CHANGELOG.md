@@ -12,6 +12,8 @@ This history follows the development stages and preview milestones rather than i
 - Record the last successful full sync separately for each account and device.
 - Group individual cloud controls under expandable Advanced cloud settings.
 - Validate restored data, check account identity and roll back failed local writes in initial restoration paths.
+- Added offline detection, repeat-click protection, cloud snapshot validation and checks for local changes during combined sync.
+- Automatically expand advanced settings for differing snapshots and preserve startup restoration errors.
 - Known limitations: differing snapshots require manual review; local defaults may prevent initial restoration; live device and conflict tests remain outstanding.
 
 ## v1.1.0 — Accounts, cloud sync and mobile
