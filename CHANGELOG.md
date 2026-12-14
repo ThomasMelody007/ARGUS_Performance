@@ -4,6 +4,11 @@
 
 This history follows the development stages and preview milestones rather than implying that each stage was a separately published semantic version.
 
+## v1.1.0 — Accounts, cloud sync and mobile
+- Added accounts, optional cloud sync, backups and workout conflict handling.
+- Improved mobile layout and installation icons.
+- Added account startup protection. Basic laptop account test passed; cross-device and conflict testing remain outstanding.
+
 ## v1.0.0 — Release candidate (Update 9.0)
 - Introduced official version branding and removed preview labels.
 - Updated README, installation instructions and cache version.
