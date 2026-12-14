@@ -400,7 +400,8 @@ const allButton=allPanel.querySelector('button'),allStatus=allPanel.querySelecto
 const lastSync=document.createElement('p');allPanel.append(lastSync);
 function paintLastSync(user){const t=user&&localStorage.getItem('account-last-full-sync:'+user.id);lastSync.textContent=t?'Last successful full sync: '+new Date(t).toLocaleString():'Last successful full sync: not yet recorded';}
 allButton.onclick=async()=>{
- const user=activeUser,epoch=profileEpoch;if(!user||!legacyOwnerMatches()||syncing||recovery)return;
+ const user=activeUser,epoch=profileEpoch;if(!user||!legacyOwnerMatches()||syncing||recovery||allButton.disabled)return;
+ if(!navigator.onLine){allStatus.textContent='Offline — your local data is safe. Reconnect and retry.';return;}
  if(!confirm('Sync workouts and check all cloud backups, including wellness information? Existing differing snapshots will not be overwritten.'))return;
  allButton.disabled=true;allStatus.textContent='Synchronising…';const results=[];
  try{
@@ -415,11 +416,13 @@ allButton.onclick=async()=>{
  if(epoch!==profileEpoch||switching)return;
  try{const local=snapshot();if(!valid(local))throw Error('Invalid local data');
  const {data,error}=await client.from(table).select('payload').eq('user_id',user.id).maybeSingle();if(error)throw error;if(epoch!==profileEpoch||switching)return;
+ if(JSON.stringify(canonical(local))!==JSON.stringify(canonical(snapshot())))throw Error('Local data changed during sync; retry');
+ if(data&&!valid(data.payload))throw Error('Invalid cloud snapshot; no changes made');
  if(!data){const {error}=await client.from(table).insert({user_id:user.id,payload:local});if(error)throw error;results.push(label+': backed up');}
  else results.push(label+': '+(JSON.stringify(canonical(local))===JSON.stringify(canonical(data.payload))?'up to date':'different — review individual controls'));
  }catch(e){results.push(label+': '+e.message);}
  }
- if(epoch===profileEpoch){allStatus.textContent=results.join(' | ');if(results.length===5&&/Sync completed .*; 0 conflicts/.test(results[0])&&results.slice(1).every(x=>x.endsWith(': up to date')||x.endsWith(': backed up'))){localStorage.setItem('account-last-full-sync:'+user.id,new Date().toISOString());paintLastSync(user);}}
+ if(epoch===profileEpoch){allStatus.textContent=results.join(' | ');if(results.some(x=>x.includes('different —')))advancedSync.open=true;if(results.length===5&&/Sync completed .*; 0 conflicts/.test(results[0])&&results.slice(1).every(x=>x.endsWith(': up to date')||x.endsWith(': backed up'))){localStorage.setItem('account-last-full-sync:'+user.id,new Date().toISOString());paintLastSync(user);}}
  }catch(e){if(epoch===profileEpoch)allStatus.textContent=e.message;}finally{allButton.disabled=false;}
 };
 const advancedSync=document.createElement('details');advancedSync.className='argus-cloud-profile';const advancedTitle=document.createElement('summary');advancedTitle.textContent='Advanced cloud settings';advancedSync.append(advancedTitle);allPanel.after(advancedSync);for(const panel of [syncPanel,cloud,prefPanel,calPanel,logPanel,wellnessPanel])advancedSync.append(panel);
@@ -484,6 +487,6 @@ try{
  client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY')recovery=true;show(session);});
  const initial=await client.auth.getSession();if(initial.error)throw initial.error;show(initial.data.session);
  if(!switching){if(activeUser){try{await retrieveInitialWorkouts(activeUser,profileEpoch);await restoreNewDevice(activeUser,profileEpoch);await retrieveInitialWellness(activeUser,profileEpoch);}catch(e){status.textContent='Initial cloud restore failed: '+e.message;}}if(!switching){await window.argusStartApp();startupReady=true;show(initial.data.session);scheduleSync();}}
- status.textContent='Account service ready. Cloud workout storage available. Automatic sync is optional.';
+ if(!status.textContent.startsWith('Initial cloud restore failed:'))status.textContent='Account service ready. Cloud workout storage available. Automatic sync is optional.';
  buttons.forEach(b=>b.disabled=false);
 }catch(e){lockDashboard();document.getElementById('accountStartupNotice').textContent='Account session could not be verified. Reconnect to the internet and reload to protect your stored data.';status.textContent='Account service unavailable.';}
