@@ -296,7 +296,22 @@ const legacyOwnerKey='account-legacy-owner';
 function legacyOwnerMatches(){return !!activeUser&&localStorage.getItem(legacyOwnerKey)===activeUser.id;}
 const legacyNotice=document.createElement('div');legacyNotice.className='argus-cloud-profile';legacyNotice.hidden=true;legacyNotice.innerHTML='<h3>Local data ownership</h3><p>Legacy training, calendar and wellness data is shared on this browser. Automatic uploads are blocked until you confirm ownership. Do not claim data belonging to someone else.</p><button type="button">Confirm local data belongs to me</button>';root.append(legacyNotice);
 legacyNotice.querySelector('button').onclick=()=>{if(!activeUser)return;if(!confirm('Confirm that all shared local preferences, calendar, training and wellness records belong to your account. This does not transfer or erase data.'))return;localStorage.setItem(legacyOwnerKey,activeUser.id);legacyNotice.hidden=true;startPrefAuto();startCalAuto();startLogAuto();startWellAuto();};
+// Switch legacy snapshots before rendering another account.
+function switchLegacyScope(user){
+ const target=user?.id||'guest',scopeKey='account-legacy-scope',previous=localStorage.getItem(scopeKey)||localStorage.getItem(legacyOwnerKey)||'guest';
+ if(previous===target){localStorage.setItem(scopeKey,target);return false;}
+ const keys=()=>Object.keys(localStorage).filter(k=>k.startsWith('argus-')&&k!=='argus-workouts-v1'&&!k.startsWith('argus-auto-sync:'));
+ const snapshot=Object.fromEntries(keys().map(k=>[k,localStorage.getItem(k)]));
+ const destination=JSON.parse(localStorage.getItem('account-legacy-data:'+target)||'{}');
+ if(!destination||typeof destination!=='object'||Array.isArray(destination)||!Object.entries(destination).every(([k,v])=>k.startsWith('argus-')&&k!=='argus-workouts-v1'&&!k.startsWith('argus-auto-sync:')&&typeof v==='string'))throw Error('Invalid account storage');
+ localStorage.setItem('account-legacy-data:'+previous,JSON.stringify(snapshot));
+ try{for(const k of keys())localStorage.removeItem(k);for(const [k,v] of Object.entries(destination))localStorage.setItem(k,v);localStorage.setItem(scopeKey,target);if(user)localStorage.setItem(legacyOwnerKey,target);else localStorage.removeItem(legacyOwnerKey);}
+ catch(e){for(const k of keys())localStorage.removeItem(k);for(const [k,v] of Object.entries(snapshot))localStorage.setItem(k,v);localStorage.setItem(scopeKey,previous);throw e;}
+ return true;
+}
 function show(session){
+ try{if(switchLegacyScope(session?.user)){location.reload();return;}}catch(e){document.querySelector('main').hidden=true;document.querySelector('nav').hidden=true;alert('Account storage could not be switched safely. Close this page and retain your backups.');return;}
+
  legacyNotice.hidden=!session?.user||localStorage.getItem(legacyOwnerKey)===session.user.id;
 
  wellnessPanel.hidden=!session?.user||recovery;if(session?.user?.id!==activeUser?.id)wellnessStatus.textContent='';
