@@ -16,6 +16,7 @@ This history follows the development stages and preview milestones rather than i
 - Added a central fitness integrations hub in Performance for Garmin, Strava, WHOOP, Concept2 and Apple Health.
 - Linked provider cards to existing single-file or bulk import controls.
 - Clearly label manual imports and disconnected providers; automatic API connections are not implemented yet.
+- Added Strava-specific single and bulk import shortcuts, source selection and expandable export guidance. OAuth remains unconfigured.
 - Browser interaction testing remains outstanding.
 
 ## v1.1.1 — Seamless Cloud Sync (in development)
