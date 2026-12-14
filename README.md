@@ -2,7 +2,7 @@
 
 **Engineered for athletic development**
 
-Version 1.0.0 — release candidate
+Version 1.1.0 — Accounts, cloud sync and mobile
 
 A responsive personal training hub for running, rowing, strength, mobility, nutrition and recovery.
 
