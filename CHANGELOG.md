@@ -31,7 +31,7 @@ Approved design: dark floating bottom-right chat button, expandable chat panel, 
 
 Suggested prompts: Am I ready to train today? Build me a workout. Review my supplements. Analyse my recovery. Review my nutrition. General conversational questions also supported. No automatic medical clearance, prescription changes or unconfirmed app writes. Model provider and costs not selected. No browser-exposed API keys.
 
-## v1.4.1 — Advanced Supplement Tracking (in development)
+## v1.4.1 — Advanced Supplement Tracking (release candidate; not released)
 
 | Stage | Feature | Status |
 | --- | --- | --- |
@@ -45,7 +45,7 @@ Suggested prompts: Am I ready to train today? Build me a workout. Review my supp
 | 8 | Safety, interactions and ingredient duplication | Partial implementation; reference-based review, clinical checks pending |
 | 9 | Training and recovery integration | Implemented; CI passed |
 | 10 | Cloud synchronisation | Implemented; live cloud validation pending |
-| 11 | Final validation and changelog | In progress |
+| 11 | Final validation and changelog | Automated CI passed; manual release gates pending |
 
 - Stage 1: local daily supplement tracker, manual product information fields, intake logging and archive. All requested product fields are represented; information is user-entered and not independently verified. Barcode lookup, evidence sourcing, image preview, historical analytics and cloud sync remain pending.
 
@@ -94,6 +94,8 @@ Suggested prompts: Am I ready to train today? Build me a workout. Review my supp
 - Stage 9: selected-date food diary totals with missing nutrient indicators, daily recovery and supplement adherence history, and automated nutrition aggregation regression test. CI execution pending.
 
 - Stage 10: added five supplement storage keys to existing opt-in account wellness snapshot, manual backup/restore and automatic conflict-aware sync. Basic schema and duplicate checks added; notification permissions and reminder state remain local. Existing shared-browser ownership safeguards apply; live multi-device and account-switch testing pending. Snapshot replacement is not record-level merge.
+
+- Release candidate: version and service worker cache updated to 1.4.1. All automated checks passed on [run 49380716818](https://github.com/ThomasMelody007/ARGUS_Performance/actions/runs/49380716818) before the version bump. Live provider, account isolation and multi-device restore checks remain pending. No production release yet.
 
 ## v1.4.0 — Advanced Nutrition (release candidate; not released)
 

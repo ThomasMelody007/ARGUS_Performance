@@ -2,7 +2,7 @@
 
 **Engineered for athletic development**
 
-Development version 1.4.0 — Advanced Nutrition (release candidate)
+Development version 1.4.1 — Advanced Supplement Tracking (release candidate)
 
 A responsive personal training hub for running, rowing, strength, mobility, nutrition and recovery.
 
@@ -19,6 +19,12 @@ A responsive personal training hub for running, rowing, strength, mobility, nutr
 - Open Food Facts lookup and native barcode scanning with ZXing browser fallback (internet required for initial library load); manual fallback.
 - Saved foods and meal templates, 7/30/90-day trends, bodyweight history and training guidance.
 - Opt-in wellness cloud snapshots; conflicts require manual review.
+
+## Advanced Supplement Tracking
+- Daily supplement routines, product profiles, barcode lookup, saved stacks and reminders while the app is open.
+- Intake history, inventory, purchases and training/recovery context.
+- Limited ingredient and interaction screening; not a comprehensive clinical safety check.
+- Opt-in cloud wellness snapshots include supplement records; live multi-device validation remains pending.
 
 ## Getting started
 On Windows, install Python 3, extract the repository and run `Start-local.bat`. Open http://localhost:8782. Close the server with Ctrl+C before starting another copy.
