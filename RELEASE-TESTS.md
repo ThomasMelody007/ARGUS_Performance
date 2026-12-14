@@ -10,3 +10,11 @@
 - [ ] Verify service worker update and offline shell on hosted site.
 - [ ] Run JavaScript syntax checks and inspect browser console.
 - [ ] Approve merge and publish release only after tests pass.
+
+## v1.4.1 release gates
+- [ ] Test supplement CRUD, stacks, intake and inventory on desktop and iPhone.
+- [ ] Verify live barcode lookup and camera.
+- [ ] Verify recovery and food context with actual records.
+- [ ] Test two accounts and devices, backup/restore, conflicts and sign-out isolation.
+- [ ] Verify older backups cannot silently erase supplements and reminders stay local.
+- [ ] Pass cloud schema CI before release.

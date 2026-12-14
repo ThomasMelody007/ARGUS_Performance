@@ -43,9 +43,9 @@ Suggested prompts: Am I ready to train today? Build me a workout. Review my supp
 | 6 | Supplement history and analytics | Implemented; browser testing pending |
 | 7 | Stock management and restock tracking | Implemented; browser testing pending |
 | 8 | Safety, interactions and ingredient duplication | Partial implementation; reference-based review, clinical checks pending |
-| 9 | Training and recovery integration | In progress; automatic day context and recovery summary implemented |
-| 10 | Cloud synchronisation | In progress; supplement wellness snapshot integration implemented |
-| 11 | Final validation and changelog | Planned |
+| 9 | Training and recovery integration | Implemented; CI passed |
+| 10 | Cloud synchronisation | Implemented; live cloud validation pending |
+| 11 | Final validation and changelog | In progress |
 
 - Stage 1: local daily supplement tracker, manual product information fields, intake logging and archive. All requested product fields are represented; information is user-entered and not independently verified. Barcode lookup, evidence sourcing, image preview, historical analytics and cloud sync remain pending.
 
@@ -347,3 +347,5 @@ Suggested prompts: Am I ready to train today? Build me a workout. Review my supp
 | v1.5.0 | Interactive GPS street maps |
 | v2.0.0 | Dedicated mobile application |
 
+
+- v1.4.1 validation: existing CI passed on Stage 10 (run 49378773408); added cloud schema tests and updated CI actions to v5. Live cloud validation remains pending.
