@@ -79,6 +79,8 @@ Suggested prompts: Am I ready to train today? Build me a workout. Review my supp
 
 - Stage 8: added GitHub Actions syntax and supplement calculation regression checks on pushes and pull requests, with manual dispatch. Passing CI results, browser tests and independent scientific verification remain pending.
 
+- Stage 8 verification: GitHub Actions run 49373284736 succeeded on commit 89d1f9754454e56333507090203cb0b6fc61d169, including JavaScript syntax and four calculation regression tests. Browser testing, independent reference verification and formal evidence grading remain outstanding.
+
 ## v1.4.0 — Advanced Nutrition (release candidate; not released)
 
 | Stage | Feature | Status |
