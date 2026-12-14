@@ -48,6 +48,8 @@ This history follows the development stages and preview milestones rather than i
 
 - Stage 8 follow-up: expanded ingredient reference library (16 entries), limited exact generic-name medication screening and two supplement interaction rules. Medicine input is transient. References and rules require independent review; no comprehensive clinical screening, formal evidence grading or live validation yet.
 
+- Stage 8 UI follow-up: five responsive Nutrition tabs, keyboard navigation, safety warning shortcut and camera cleanup when switching tabs. Existing storage keys retained. Browser regression testing pending.
+
 ## v1.4.0 — Advanced Nutrition (release candidate; not released)
 
 | Stage | Feature | Status |
