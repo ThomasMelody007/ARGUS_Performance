@@ -17,6 +17,9 @@ This history follows the development stages and preview milestones rather than i
 - Added rolling seven-day training duration comparisons and sport breakdowns from the central workout database.
 - Display existing personal training goal and recent running distance with a settings shortcut.
 - Added adaptive running guidance using recent running frequency, distance, duration and recovery availability; progression remains optional.
+- Added adaptive rowing and strength guidance with weekly session comparisons.
+- Display today's saved calendar session and completion status alongside advisory recommendations.
+- JavaScript syntax checks passed for these updates; live refresh and browser tests remain pending.
 - Recommendations do not automatically change schedules; browser testing remains outstanding.
 
 ## v1.2.0 — Fitness integrations (in development)
