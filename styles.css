@@ -67,3 +67,7 @@ body[data-theme]{color-scheme:var(--theme-scheme);--accent:var(--theme-accent);-
 .argus-account-shortcut{border-radius:999px;min-height:44px}
 #argusAccount [role=status]{font-size:.9rem;overflow-wrap:anywhere}
 @media(max-width:480px){#argusAccount button{min-height:44px} .argus-profile-head{gap:10px}}
+
+/* Mobile standalone safe areas and connectivity */
+body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.brand-header{padding-top:max(12px,env(safe-area-inset-top,0px));flex-wrap:wrap}#connectionStatus{margin-left:auto;font-size:12px;color:var(--muted,#a5b0b5);white-space:nowrap}#connectionStatus[data-online=false]{color:#d99a43}@media(max-width:480px){#connectionStatus{margin-left:0}.table-scroll{overscroll-behavior-x:contain}input,select,textarea{max-width:100%}svg{max-width:100%}}
