@@ -198,13 +198,42 @@ calPanel.querySelector('[data-cal-restore]').onclick=()=>calendarAction(false);
 const logPanel=document.createElement('div');logPanel.hidden=true;logPanel.className='argus-cloud-profile';logPanel.innerHTML='<h3>Cloud training logs</h3><p>Back up running, rowing and gym histories. Local histories are shared on this browser. Restore replaces all three histories.</p><button type="button" data-log-save>Save training logs to cloud</button><button type="button" data-log-restore>Restore cloud training logs</button><p role="status"></p>';root.append(logPanel);
 const logStatus=logPanel.querySelector('[role=status]'),logKeys=['runLogs','rowLogs','strengthLogs'];
 function validLogs(p){return p&&typeof p==='object'&&!Array.isArray(p)&&Object.keys(p).length===3&&logKeys.every(k=>Array.isArray(p[k])&&p[k].length<=20000&&p[k].every(x=>x&&typeof x==='object'&&!Array.isArray(x)&&typeof x.date==='string'&&Number.isFinite(Date.parse(x.date))&&(k==='strengthLogs'?typeof x.name==='string'&&Number.isFinite(x.weight)&&Number.isInteger(x.set)&&Number.isInteger(x.amount):Number.isFinite(x.s)&&x.s>0&&(k==='rowLogs'?Number.isFinite(x.m)&&x.m>0:Number.isFinite(x.km)&&x.km>0))));}
+const logAutoLabel=document.createElement('label');logAutoLabel.innerHTML='<input type="checkbox" style="width:auto"> Automatically upload training logs changes';logPanel.prepend(logAutoLabel);const logAuto=logAutoLabel.querySelector('input');
+let logTimer,logBusy=false,logBase=null,logRemote=null;
+const logOpt=()=> 'account-training-logs-auto:'+activeUser?.id;
+const logSnapshot=()=>{const p=Object.fromEntries(logKeys.map(k=>[k,JSON.parse(localStorage.getItem('argus-'+k)||'[]')]));if(!validLogs(p))throw Error('Invalid local training logs');return p;};
+const logCanonical=x=>Array.isArray(x)?x.map(logCanonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,logCanonical(x[k])])):x;
+const logEqual=(a,b)=>JSON.stringify(logCanonical(a))===JSON.stringify(logCanonical(b));
+function stopLogConflict(message){logAuto.checked=false;localStorage.setItem(logOpt(),'no');clearInterval(logTimer);logStatus.textContent=message;}
+async function autoLogs(){
+ const user=activeUser,epoch=profileEpoch;if(!user||recovery||!logAuto.checked||logBusy||!navigator.onLine)return;
+ logBusy=true;
+ try{
+ const local=logSnapshot();
+ const {data,error}=await client.from('argus_training_logs').select('payload,updated_at').eq('user_id',user.id).maybeSingle();if(error)throw error;if(epoch!==profileEpoch||!logAuto.checked)return;
+ const remote=data?.payload||Object.fromEntries(logKeys.map(k=>[k,[]]));if(!validLogs(remote))throw Error('Invalid cloud training logs');
+ if(!logEqual(local,logSnapshot()))return;
+ if(logBase===null){logBase=local;logRemote=remote;if(data&&!logEqual(local,remote)){stopLogConflict('Local and cloud training logss differ. Save or restore manually before enabling automatic uploads.');return;}}
+ if(!logEqual(remote,logRemote)){stopLogConflict('Training logs changed on another device. Review using manual save or restore.');return;}
+ if(!data||!logEqual(local,logBase)){
+ const updated_at=new Date().toISOString();
+ const result=data?await client.from('argus_training_logs').update({payload:local,updated_at}).eq('user_id',user.id).eq('updated_at',data.updated_at).select('user_id'):await client.from('argus_training_logs').insert({user_id:user.id,payload:local,updated_at}).select('user_id');
+ if(epoch!==profileEpoch)return;if(result.error)throw result.error;if(!result.data?.length){stopLogConflict('Training logs changed during upload. Review manually.');return;}
+ logBase=local;logRemote=local;logStatus.textContent='Training logs automatically saved '+new Date().toLocaleTimeString();
+ }
+ }catch(e){if(epoch===profileEpoch)logStatus.textContent=e.message||'Automatic training logs upload failed.';}finally{logBusy=false;}
+}
+function startLogAuto(){clearInterval(logTimer);logBase=null;logRemote=null;logAuto.checked=!!activeUser&&localStorage.getItem(logOpt())==='yes';if(logAuto.checked){logTimer=setInterval(autoLogs,15000);setTimeout(autoLogs,0);}}
+logAuto.onchange=()=>{if(!activeUser)return;if(logAuto.checked&&!confirm('Automatically upload this browser’s training logs to your account? Local training logs data is shared on this browser.'))logAuto.checked=false;localStorage.setItem(logOpt(),logAuto.checked?'yes':'no');startLogAuto();};
+window.addEventListener('online',autoLogs);
 async function logAction(upload){
- const user=activeUser,epoch=profileEpoch;if(!user||recovery)return;
+ const user=activeUser,epoch=profileEpoch;if(!user||recovery||logBusy)return;
+ logBusy=true;
  const controls=[...logPanel.querySelectorAll('button')];controls.forEach(b=>b.disabled=true);
  try{
- if(upload){const payload=Object.fromEntries(logKeys.map(k=>[k,JSON.parse(localStorage.getItem('argus-'+k)||'[]')]));if(!validLogs(payload))throw Error('Invalid local training logs');if(!confirm('Replace cloud training logs for '+user.email+'?'))return;const {error}=await client.from('argus_training_logs').upsert({user_id:user.id,payload,updated_at:new Date().toISOString()});if(error)throw error;if(epoch===profileEpoch)logStatus.textContent='Training logs saved to cloud.';}
+ if(upload){const payload=Object.fromEntries(logKeys.map(k=>[k,JSON.parse(localStorage.getItem('argus-'+k)||'[]')]));if(!validLogs(payload))throw Error('Invalid local training logs');if(!confirm('Replace cloud training logs for '+user.email+'?'))return;const {error}=await client.from('argus_training_logs').upsert({user_id:user.id,payload,updated_at:new Date().toISOString()});if(error)throw error;if(epoch===profileEpoch){logBase=payload;logRemote=payload;logStatus.textContent='Training logs saved to cloud.';}}
  else{const {data,error}=await client.from('argus_training_logs').select('payload').eq('user_id',user.id).maybeSingle();if(error)throw error;if(epoch!==profileEpoch)return;if(!data){logStatus.textContent='No cloud training logs saved yet.';return;}if(!validLogs(data.payload))throw Error('Invalid cloud training logs');if(!confirm('Replace local running, rowing and gym histories? Back up local data first. The page will reload.'))return;const old=logKeys.map(k=>[k,localStorage.getItem('argus-'+k)]);try{for(const k of logKeys)localStorage.setItem('argus-'+k,JSON.stringify(data.payload[k]));}catch(e){for(const [k,v] of old){if(v===null)localStorage.removeItem('argus-'+k);else localStorage.setItem('argus-'+k,v);}throw e;}location.reload();}
- }catch(e){if(epoch===profileEpoch)logStatus.textContent=e.message||'Training log sync failed.';}finally{controls.forEach(b=>b.disabled=false);}
+ }catch(e){if(epoch===profileEpoch)logStatus.textContent=e.message||'Training log sync failed.';}finally{logBusy=false;controls.forEach(b=>b.disabled=false);}
 }
 logPanel.querySelector('[data-log-save]').onclick=()=>logAction(true);
 logPanel.querySelector('[data-log-restore]').onclick=()=>logAction(false);
@@ -219,7 +248,7 @@ function show(session){
  cloud.hidden=!session?.user||recovery;cloudStatus.textContent='';
  cancel.hidden=!recovery;password.autocomplete=recovery?'new-password':'current-password';shortcut.textContent=session?.user?'My account':'Account';
  const user=session?.user||null; profile.hidden=!user||recovery;
- if(user?.id!==activeUser?.id){clearTimeout(syncTimer);activeUser=user;startCalAuto();startPrefAuto();auto.checked=!!user&&localStorage.getItem(autoKey())==='yes';const epoch=++profileEpoch;window.argusWorkoutUser=user?.id||null;window.dispatchEvent(new Event('argus:cloud-workouts'));nameInput.value='';paintName('');profileStatus.textContent='';profile.querySelector('[data-joined]').textContent=user?'Member since '+new Date(user.created_at).toLocaleDateString():'';if(user)setTimeout(()=>{if(epoch===profileEpoch){loadProfile(user,epoch);scheduleSync();}},0);}
+ if(user?.id!==activeUser?.id){clearTimeout(syncTimer);activeUser=user;startLogAuto();startCalAuto();startPrefAuto();auto.checked=!!user&&localStorage.getItem(autoKey())==='yes';const epoch=++profileEpoch;window.argusWorkoutUser=user?.id||null;window.dispatchEvent(new Event('argus:cloud-workouts'));nameInput.value='';paintName('');profileStatus.textContent='';profile.querySelector('[data-joined]').textContent=user?'Member since '+new Date(user.created_at).toLocaleDateString():'';if(user)setTimeout(()=>{if(epoch===profileEpoch){loadProfile(user,epoch);scheduleSync();}},0);}
 
  root.querySelector('[data-account-user]').textContent=session?.user?.email||'Guest mode';
  root.querySelector('[data-signout]').hidden=!session;
