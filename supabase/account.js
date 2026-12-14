@@ -121,6 +121,7 @@ async function autoPreferences(){
  const remote=data?.payload||{};if(!Object.entries(remote).every(([k,v])=>prefKeys.includes(k)&&validPreference(k,v)))throw Error('Invalid cloud preferences');
  if(!prefEqual(local,prefSnapshot()))return;
  if(prefBaseline===null){prefBaseline=local;prefRemote=remote;if(data&&!prefEqual(local,remote)){prefStatus.textContent='Cloud and local preferences differ. Choose Save or Restore manually before automatic sync.';prefAuto.checked=false;localStorage.setItem(prefOpt(),'no');return;}}
+ if(data&&!prefEqual(remote,prefRemote)&&prefEqual(local,prefBaseline)&&legacyOwnerMatches()){if(confirm('Cloud preferences changed while local data is unchanged. Restore the cloud version now?')){for(const k of prefKeys){if(k in remote)localStorage.setItem(k,remote[k]);else localStorage.removeItem(k);}location.reload();return;}}
  if(!prefEqual(remote,prefRemote)){prefStatus.textContent='Cloud preferences changed on another device. Restore or save manually to resolve.';prefAuto.checked=false;localStorage.setItem(prefOpt(),'no');return;}
  if(!data||!prefEqual(local,prefBaseline)){
  const updated_at=new Date().toISOString();
@@ -175,6 +176,7 @@ async function autoCalendar(){
  const remote=data?.payload||{};if(!validCalendar(remote))throw Error('Invalid cloud calendar');
  if(!calEqual(local,calSnapshot()))return;
  if(calBase===null){calBase=local;calRemote=remote;if(data&&!calEqual(local,remote)){stopCalConflict('Local and cloud calendars differ. Save or restore manually before enabling automatic uploads.');return;}}
+ if(data&&!calEqual(remote,calRemote)&&calEqual(local,calBase)&&legacyOwnerMatches()){if(confirm('Cloud calendar changed while local data is unchanged. Restore the cloud version now?')){localStorage.setItem('argus-calendar-v1',JSON.stringify(remote));location.reload();return;}}
  if(!calEqual(remote,calRemote)){stopCalConflict('Calendar changed on another device. Review using manual save or restore.');return;}
  if(!data||!calEqual(local,calBase)){
  const updated_at=new Date().toISOString();
@@ -221,6 +223,7 @@ async function autoLogs(){
  const remote=data?.payload||Object.fromEntries(logKeys.map(k=>[k,[]]));if(!validLogs(remote))throw Error('Invalid cloud training logs');
  if(!logEqual(local,logSnapshot()))return;
  if(logBase===null){logBase=local;logRemote=remote;if(data&&!logEqual(local,remote)){stopLogConflict('Local and cloud training logss differ. Save or restore manually before enabling automatic uploads.');return;}}
+ if(data&&!logEqual(remote,logRemote)&&logEqual(local,logBase)&&legacyOwnerMatches()){if(confirm('Cloud training logs changed while local data is unchanged. Restore the cloud version now?')){for(const k of logKeys)localStorage.setItem('argus-'+k,JSON.stringify(remote[k]));location.reload();return;}}
  if(!logEqual(remote,logRemote)){stopLogConflict('Training logs changed on another device. Review using manual save or restore.');return;}
  if(!data||!logEqual(local,logBase)){
  const updated_at=new Date().toISOString();
@@ -267,6 +270,7 @@ async function autoWellness(){
  const remote=data?.payload||{};if(!validWellness(remote))throw Error('Invalid cloud wellness data');
  if(!wellEqual(local,wellSnapshot()))return;
  if(wellBase===null){wellBase=local;wellRemote=remote;if(data&&!wellEqual(local,remote)){stopWellConflict('Local and cloud wellness data differ. Save or restore manually before enabling automatic uploads.');return;}}
+ if(data&&!wellEqual(remote,wellRemote)&&wellEqual(local,wellBase)&&legacyOwnerMatches()){if(confirm('Cloud wellness data changed while local data is unchanged. Restore the cloud version now?')){for(const k of Object.keys(wellnessSnapshot()))if(!(k in remote))localStorage.removeItem(k);for(const [k,v] of Object.entries(remote))localStorage.setItem(k,v);location.reload();return;}}
  if(!wellEqual(remote,wellRemote)){stopWellConflict('Wellness data changed on another device. Review using manual save or restore.');return;}
  if(!data||!wellEqual(local,wellBase)){
  const updated_at=new Date().toISOString();
@@ -293,13 +297,14 @@ wellnessPanel.querySelector('[data-well-save]').onclick=()=>wellnessAction(true)
 wellnessPanel.querySelector('[data-well-restore]').onclick=()=>wellnessAction(false);
 // Shared legacy data must never be automatically uploaded under a different account.
 const legacyOwnerKey='account-legacy-owner';
-function legacyOwnerMatches(){return !!activeUser&&localStorage.getItem(legacyOwnerKey)===activeUser.id;}
+function legacyOwnerMatches(){return !!activeUser&&localStorage.getItem(legacyOwnerKey)===activeUser.id&&localStorage.getItem('account-legacy-scope')===activeUser.id;}
 const legacyNotice=document.createElement('div');legacyNotice.className='argus-cloud-profile';legacyNotice.hidden=true;legacyNotice.innerHTML='<h3>Local data ownership</h3><p>Legacy training, calendar and wellness data is shared on this browser. Automatic uploads are blocked until you confirm ownership. Do not claim data belonging to someone else.</p><button type="button">Confirm local data belongs to me</button>';root.append(legacyNotice);
 legacyNotice.querySelector('button').onclick=()=>{if(!activeUser)return;if(!confirm('Confirm that all shared local preferences, calendar, training and wellness records belong to your account. This does not transfer or erase data.'))return;localStorage.setItem(legacyOwnerKey,activeUser.id);legacyNotice.hidden=true;startPrefAuto();startCalAuto();startLogAuto();startWellAuto();};
 // Switch legacy snapshots before rendering another account.
+window.addEventListener('storage',e=>{if(e.key==='account-legacy-scope'){document.querySelector('main').hidden=true;document.querySelector('nav').hidden=true;location.reload();}});
 function switchLegacyScope(user){
  const target=user?.id||'guest',scopeKey='account-legacy-scope',previous=localStorage.getItem(scopeKey)||localStorage.getItem(legacyOwnerKey)||'guest';
- if(previous===target){localStorage.setItem(scopeKey,target);return false;}
+ if(previous===target){localStorage.setItem(scopeKey,target);if(user)localStorage.setItem(legacyOwnerKey,target);return false;}
  const keys=()=>Object.keys(localStorage).filter(k=>k.startsWith('argus-')&&k!=='argus-workouts-v1'&&!k.startsWith('argus-auto-sync:'));
  const snapshot=Object.fromEntries(keys().map(k=>[k,localStorage.getItem(k)]));
  const destination=JSON.parse(localStorage.getItem('account-legacy-data:'+target)||'{}');
@@ -309,7 +314,12 @@ function switchLegacyScope(user){
  catch(e){for(const k of keys())localStorage.removeItem(k);for(const [k,v] of Object.entries(snapshot))localStorage.setItem(k,v);localStorage.setItem(scopeKey,previous);throw e;}
  return true;
 }
+// Export only the active account, including its separately stored central workouts.
+const secureBackup=document.createElement('button');secureBackup.type='button';secureBackup.textContent='Download account backup';root.append(secureBackup);
+secureBackup.onclick=()=>{if(!activeUser||!legacyOwnerMatches())return;const values=Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith('argus-')&&k!=='argus-workouts-v1'&&!k.startsWith('argus-auto-sync:')).map(k=>[k,localStorage.getItem(k)]));const payload={format:'argus-account-backup',version:1,created:new Date().toISOString(),values,workouts:JSON.parse(localStorage.getItem(window.argusWorkoutKey())||'[]')};const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='argus-account-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 function show(session){
+ secureBackup.hidden=!session?.user||recovery;
+
  try{if(switchLegacyScope(session?.user)){location.reload();return;}}catch(e){document.querySelector('main').hidden=true;document.querySelector('nav').hidden=true;alert('Account storage could not be switched safely. Close this page and retain your backups.');return;}
 
  legacyNotice.hidden=!session?.user||localStorage.getItem(legacyOwnerKey)===session.user.id;
