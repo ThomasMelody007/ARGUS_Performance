@@ -12,6 +12,24 @@ This history follows the development stages and preview milestones rather than i
 - v2.0.0: installable PWA improvements, desktop and iPhone home-screen testing.
 - Keep development separate from main until testing; record implemented features and limitations in each version section.
 
+## v1.4.1 — Advanced Supplement Tracking (in development)
+
+| Stage | Feature | Status |
+| --- | --- | --- |
+| 1 | Supplement dashboard and daily tracker | Implemented; browser testing pending |
+| 2 | Supplement database and barcode scanning | Planned |
+| 3 | Detailed supplement information pages | Planned |
+| 4 | Custom supplements and saved routines | Planned |
+| 5 | Scheduling and reminders | Planned |
+| 6 | Supplement history and analytics | Planned |
+| 7 | Stock management and restock tracking | Planned |
+| 8 | Safety, interactions and ingredient duplication | Planned |
+| 9 | Training and recovery integration | Planned |
+| 10 | Cloud synchronisation | Planned |
+| 11 | Final validation and changelog | Planned |
+
+- Stage 1: local daily supplement tracker, manual product information fields, intake logging and archive. All requested product fields are represented; information is user-entered and not independently verified. Barcode lookup, evidence sourcing, image preview, historical analytics and cloud sync remain pending.
+
 ## v1.4.0 — Advanced Nutrition (release candidate; not released)
 
 | Stage | Feature | Status |
