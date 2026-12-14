@@ -46,6 +46,8 @@ This history follows the development stages and preview milestones rather than i
 
 - Stage 8 follow-up: limited curated ingredient aliases, adult US NIH upper-limit screening for vitamin D, vitamin C, zinc and iron, ingredient-specific physiological roles, adverse effects and medication interaction reference notes. Source review, comprehensive interaction screening and browser validation remain outstanding; not a clinical checker.
 
+- Stage 8 follow-up: expanded ingredient reference library (16 entries), limited exact generic-name medication screening and two supplement interaction rules. Medicine input is transient. References and rules require independent review; no comprehensive clinical screening, formal evidence grading or live validation yet.
+
 ## v1.4.0 — Advanced Nutrition (release candidate; not released)
 
 | Stage | Feature | Status |
