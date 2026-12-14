@@ -22,7 +22,7 @@ This history follows the development stages and preview milestones rather than i
 | 4 | Searchable food database | Implemented; provider and camera tests pending |
 | 5 | Custom foods and meals | Implemented; browser testing pending |
 | 6 | Nutrition history and graphs | Implemented; browser testing pending |
-| 7 | Training-day nutrition recommendations | Planned |
+| 7 | Training-day nutrition recommendations | Implemented; browser testing pending |
 | 8 | Cloud synchronisation | Planned |
 | 9 | Changelog and validation | Planned |
 
@@ -37,6 +37,8 @@ This history follows the development stages and preview milestones rather than i
 - Stage 5: custom food library, favourites, recent entries, reusable multi-food meal/recipe templates with summed nutrition, and copying meals between dates. Local backup support; dedicated recipe serving scaling and browser validation remain pending.
 
 - Stage 6: 7/30/90-day nutrition history, logged-day averages, calorie bars, macro trends, daily diary shortcuts and dated bodyweight records. Missing or incomplete nutrient data is excluded from averages. Historical target snapshots and browser testing remain pending.
+
+- Stage 7: date-specific nutrition guidance using calendar, central workout records, recovery logs and diary context; manual session, duration and conditions overrides. Advisory only; no automatic target changes or live weather integration. Browser testing pending.
 
 ## v1.3.0 — Adaptive training (in development)
 
