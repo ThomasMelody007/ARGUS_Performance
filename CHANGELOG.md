@@ -18,7 +18,7 @@ This history follows the development stages and preview milestones rather than i
 | --- | --- | --- |
 | 1 | Daily food diary | Implemented; browser testing pending |
 | 2 | Calorie and macronutrient tracking | Manual totals implemented; browser testing pending |
-| 3 | Personal nutritional targets | Planned |
+| 3 | Personal nutritional targets | Implemented; browser testing pending |
 | 4 | Searchable food database | Planned |
 | 5 | Custom foods and meals | Planned |
 | 6 | Nutrition history and graphs | Planned |
@@ -29,6 +29,8 @@ This history follows the development stages and preview milestones rather than i
 - Added the approved diary layout, date navigation, manual food entry, editing, copying and deletion.
 - Added portion-scaled calorie and macro totals; unknown nutrition stays unknown. Targets, online search, barcode scanning and cloud sync remain pending.
 - Local diary is included in existing full backups; browser and mobile testing pending.
+
+- Stage 3: optional editable training/rest-day calorie and macro targets, per-date day type, live progress ring and coloured macro bars. Targets and day types are included in local backups; no automatic dietary prescription or cloud sync.
 
 ## v1.3.0 — Adaptive training (in development)
 
