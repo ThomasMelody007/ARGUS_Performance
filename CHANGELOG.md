@@ -19,7 +19,7 @@ This history follows the development stages and preview milestones rather than i
 | 1 | Supplement dashboard and daily tracker | Implemented; browser testing pending |
 | 2 | Supplement database and barcode scanning | Implemented; provider and browser tests pending |
 | 3 | Detailed supplement information pages | Implemented; label mapping and browser tests pending |
-| 4 | Custom supplements and saved routines | Planned |
+| 4 | Custom supplements and saved routines | Implemented; browser testing pending |
 | 5 | Scheduling and reminders | Planned |
 | 6 | Supplement history and analytics | Planned |
 | 7 | Stock management and restock tracking | Planned |
@@ -33,6 +33,8 @@ This history follows the development stages and preview milestones rather than i
 - Stage 2: Open Food Facts and NIH DSLD search, exact barcode filtering for DSLD, ZXing camera scanning, editable imported label fields and ODS/NHS/UKAD reference links. Provider connectivity and field mapping need live verification; no inferred dosage or safety claims.
 
 - Stage 3: structured expandable supplement profiles, HTTPS packaging image preview, separate label/evidence/provenance sections, conditional DSLD ingredient quantity and directions extraction, and ODS/NHS/UKAD/Informed Sport reference links. Evidence and safety text remains user-entered; no automatic ratings or verified interaction assessment. Live provider mapping pending.
+
+- Stage 4: personal library, favourites, archived item restoration, reusable stacks, selected-product comparison, user-defined quantities and training/rest-day filters. Stack activation updates routine settings; historical schedule snapshots and cloud sync remain pending.
 
 ## v1.4.0 — Advanced Nutrition (release candidate; not released)
 
