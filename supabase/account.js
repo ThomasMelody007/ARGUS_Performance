@@ -51,7 +51,7 @@ migrate.onclick=()=>{if(!activeUser||recovery)return;try{const guest=JSON.parse(
 const autoLabel=document.createElement('label');autoLabel.style.display='flex';autoLabel.style.alignItems='center';autoLabel.innerHTML='<input type="checkbox" style="width:auto"> Enable automatic sync on this device';syncPanel.prepend(autoLabel);const auto=autoLabel.querySelector('input');
 let syncTimer, syncing=false, queued=false;
 const autoKey=()=> 'argus-auto-sync:'+activeUser?.id;
-function scheduleSync(){if(!activeUser||recovery||!auto.checked)return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>runSync(false),1500);}
+function scheduleSync(){if(!startupReady)return;if(!activeUser||recovery||!auto.checked)return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>runSync(false),1500);}
 auto.onchange=()=>{if(!activeUser)return;if(auto.checked&&!confirm('Enable automatic upload and download of new workout IDs for '+activeUser.email+' on this device? Edits and deletions are tracked after the first successful sync.')){auto.checked=false;return;}localStorage.setItem(autoKey(),auto.checked?'yes':'no');if(auto.checked)scheduleSync();else clearTimeout(syncTimer);};
 window.addEventListener('argus:workouts-changed',scheduleSync);
 window.addEventListener('online',scheduleSync);
@@ -364,6 +364,22 @@ async function restoreNewDevice(user,epoch){
  catch(e){for(const [k,v] of Object.entries(old)){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}throw e;}
  return Object.keys(next).length>0;
 }
+async function retrieveInitialWorkouts(user,epoch){
+ const key='account-workouts:'+user.id, metaKey='account-revisions:'+user.id;
+ const raw=localStorage.getItem(key), oldMeta=localStorage.getItem(metaKey);
+ if(JSON.parse(raw||'[]').length||oldMeta!==null)return;
+ const rows=[],meta=Object.create(null);
+ for(let i=0;;i+=100){
+ const {data,error}=await client.from('argus_workouts').select('workout_id,payload,revision,deleted').eq('user_id',user.id).order('workout_id').range(i,i+99);
+ if(error)throw error;
+ if(epoch!==profileEpoch||switching)return;
+ for(const row of data){const p=row.payload;if(!p||typeof p.id!=='string'||p.id!==row.workout_id||!Number.isSafeInteger(row.revision)||typeof p.Date!=='string'||typeof p.Sport!=='string'||!Number.isFinite(p.seconds)||p.seconds<=0||!Number.isFinite(p.km)||p.km<0)throw Error('Invalid cloud workout');meta[p.id]=row;if(!row.deleted)rows.push(p);}
+ if(data.length<100)break;
+ }
+ if(epoch!==profileEpoch||activeUser?.id!==user.id||switching||localStorage.getItem(key)!==raw||localStorage.getItem(metaKey)!==oldMeta)return;
+ if(!Object.keys(meta).length)return;
+ try{localStorage.setItem(key,JSON.stringify(rows));localStorage.setItem(metaKey,JSON.stringify(meta));}catch(e){if(raw===null)localStorage.removeItem(key);else localStorage.setItem(key,raw);localStorage.removeItem(metaKey);throw e;}
+}
 let startupReady=false, switching=false;
 function lockDashboard(){document.body.classList.remove("account-ready");document.getElementById("accountStartupNotice").hidden=false;}
 function show(session){
@@ -423,7 +439,7 @@ try{
  client=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
  client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY')recovery=true;show(session);});
  const initial=await client.auth.getSession();if(initial.error)throw initial.error;show(initial.data.session);
- if(!switching){if(activeUser){try{await restoreNewDevice(activeUser,profileEpoch);}catch(e){status.textContent='Initial cloud restore failed: '+e.message;}}if(!switching){await window.argusStartApp();startupReady=true;show(initial.data.session);}}
+ if(!switching){if(activeUser){try{await retrieveInitialWorkouts(activeUser,profileEpoch);await restoreNewDevice(activeUser,profileEpoch);}catch(e){status.textContent='Initial cloud restore failed: '+e.message;}}if(!switching){await window.argusStartApp();startupReady=true;show(initial.data.session);scheduleSync();}}
  status.textContent='Account service ready. Cloud workout storage available. Automatic sync is optional.';
  buttons.forEach(b=>b.disabled=false);
 }catch(e){lockDashboard();document.getElementById('accountStartupNotice').textContent='Account session could not be verified. Reconnect to the internet and reload to protect your stored data.';status.textContent='Account service unavailable.';}
