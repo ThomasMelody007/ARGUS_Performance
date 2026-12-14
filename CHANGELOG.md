@@ -44,7 +44,7 @@ Suggested prompts: Am I ready to train today? Build me a workout. Review my supp
 | 7 | Stock management and restock tracking | Implemented; browser testing pending |
 | 8 | Safety, interactions and ingredient duplication | Partial implementation; reference-based review, clinical checks pending |
 | 9 | Training and recovery integration | In progress; automatic day context and recovery summary implemented |
-| 10 | Cloud synchronisation | Planned |
+| 10 | Cloud synchronisation | In progress; supplement wellness snapshot integration implemented |
 | 11 | Final validation and changelog | Planned |
 
 - Stage 1: local daily supplement tracker, manual product information fields, intake logging and archive. All requested product fields are represented; information is user-entered and not independently verified. Barcode lookup, evidence sourcing, image preview, historical analytics and cloud sync remain pending.
@@ -92,6 +92,8 @@ Suggested prompts: Am I ready to train today? Build me a workout. Review my supp
 - Stage 9: pre/post-training routine status, recorded-session context, training/rest/unknown day adherence comparison, and optional-session classification. No automatic dosage or timing advice. Integration tests pending.
 
 - Stage 9: selected-date food diary totals with missing nutrient indicators, daily recovery and supplement adherence history, and automated nutrition aggregation regression test. CI execution pending.
+
+- Stage 10: added five supplement storage keys to existing opt-in account wellness snapshot, manual backup/restore and automatic conflict-aware sync. Basic schema and duplicate checks added; notification permissions and reminder state remain local. Existing shared-browser ownership safeguards apply; live multi-device and account-switch testing pending. Snapshot replacement is not record-level merge.
 
 ## v1.4.0 — Advanced Nutrition (release candidate; not released)
 
