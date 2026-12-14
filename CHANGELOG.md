@@ -18,6 +18,9 @@ This history follows the development stages and preview milestones rather than i
 - Clearly label manual imports and disconnected providers; automatic API connections are not implemented yet.
 - Added Strava-specific single and bulk import shortcuts, source selection and expandable export guidance. OAuth remains unconfigured.
 - Added Garmin Connect single and bulk import shortcuts with source selection and export guidance; automatic Garmin API access remains unconfigured.
+- Added WHOOP workout CSV shortcut, source selection and export guidance.
+- Added WHOOP physiological cycle CSV imports for recovery, resting heart rate, HRV and sleep duration, preserving existing recovery dates. Supported headers require real export testing.
+- Added Concept2 Logbook CSV import shortcut, source selection and export guidance. Automatic API synchronisation remains unconfigured.
 - Browser interaction testing remains outstanding.
 
 ## v1.1.1 — Seamless Cloud Sync (in development)
