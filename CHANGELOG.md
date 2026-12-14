@@ -17,7 +17,7 @@ This history follows the development stages and preview milestones rather than i
 | Stage | Feature | Status |
 | --- | --- | --- |
 | 1 | Supplement dashboard and daily tracker | Implemented; browser testing pending |
-| 2 | Supplement database and barcode scanning | Planned |
+| 2 | Supplement database and barcode scanning | Implemented; provider and browser tests pending |
 | 3 | Detailed supplement information pages | Planned |
 | 4 | Custom supplements and saved routines | Planned |
 | 5 | Scheduling and reminders | Planned |
@@ -29,6 +29,8 @@ This history follows the development stages and preview milestones rather than i
 | 11 | Final validation and changelog | Planned |
 
 - Stage 1: local daily supplement tracker, manual product information fields, intake logging and archive. All requested product fields are represented; information is user-entered and not independently verified. Barcode lookup, evidence sourcing, image preview, historical analytics and cloud sync remain pending.
+
+- Stage 2: Open Food Facts and NIH DSLD search, exact barcode filtering for DSLD, ZXing camera scanning, editable imported label fields and ODS/NHS/UKAD reference links. Provider connectivity and field mapping need live verification; no inferred dosage or safety claims.
 
 ## v1.4.0 — Advanced Nutrition (release candidate; not released)
 
