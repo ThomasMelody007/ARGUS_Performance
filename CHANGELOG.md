@@ -21,6 +21,8 @@ This history follows the development stages and preview milestones rather than i
 - Added WHOOP workout CSV shortcut, source selection and export guidance.
 - Added WHOOP physiological cycle CSV imports for recovery, resting heart rate, HRV and sleep duration, preserving existing recovery dates. Supported headers require real export testing.
 - Added Concept2 Logbook CSV import shortcut, source selection and export guidance. Automatic API synchronisation remains unconfigured.
+- Added provider-specific saved import history with workout counts and latest activity dates.
+- Recheck duplicates against existing workouts and within the pending batch immediately before bulk save.
 - Browser interaction testing remains outstanding.
 
 ## v1.1.1 — Seamless Cloud Sync (in development)
