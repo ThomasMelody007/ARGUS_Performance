@@ -112,6 +112,7 @@ const prefOpt=()=> 'account-pref-auto:'+activeUser?.id;
 function prefSnapshot(){const p={};for(const k of prefKeys){const v=localStorage.getItem(k);if(v!==null){if(!validPreference(k,v))throw Error('Invalid preference: '+k);p[k]=v;}}return p;}
 const prefEqual=(a,b)=>JSON.stringify(Object.entries(a||{}).sort())===JSON.stringify(Object.entries(b||{}).sort());
 async function autoPreferences(){
+ if(!legacyOwnerMatches())return;
  const user=activeUser,epoch=profileEpoch;if(!user||recovery||!prefAuto.checked||prefBusy||!navigator.onLine)return;
  prefBusy=true;
  try{
@@ -129,10 +130,11 @@ async function autoPreferences(){
  }
  }catch(e){if(epoch===profileEpoch)prefStatus.textContent=e.message||'Automatic preference sync failed.';}finally{prefBusy=false;}
 }
-function startPrefAuto(){clearInterval(prefTimer);prefBaseline=null;prefRemote=null;prefAuto.checked=!!activeUser&&localStorage.getItem(prefOpt())==='yes';if(prefAuto.checked){prefTimer=setInterval(autoPreferences,15000);setTimeout(autoPreferences,0);}}
-prefAuto.onchange=()=>{if(!activeUser)return;if(prefAuto.checked&&!confirm('Automatically upload changes to saved preferences for this account? Local settings are shared on this browser. Cloud conflicts require manual review.'))prefAuto.checked=false;localStorage.setItem(prefOpt(),prefAuto.checked?'yes':'no');startPrefAuto();};
+function startPrefAuto(){clearInterval(prefTimer);prefBaseline=null;prefRemote=null;prefAuto.checked=legacyOwnerMatches()&&localStorage.getItem(prefOpt())==='yes';if(prefAuto.checked){prefTimer=setInterval(autoPreferences,15000);setTimeout(autoPreferences,0);}}
+prefAuto.onchange=()=>{if(!legacyOwnerMatches()){prefAuto.checked=false;return;}if(prefAuto.checked&&!confirm('Automatically upload changes to saved preferences for this account? Local settings are shared on this browser. Cloud conflicts require manual review.'))prefAuto.checked=false;localStorage.setItem(prefOpt(),prefAuto.checked?'yes':'no');startPrefAuto();};
 window.addEventListener('online',autoPreferences);
 async function preferenceAction(upload){
+ if(!legacyOwnerMatches())return;
  const user=activeUser,epoch=profileEpoch;if(!user||recovery)return;
  const controls=[...prefPanel.querySelectorAll('button')];controls.forEach(b=>b.disabled=true);
  try{
@@ -164,6 +166,7 @@ const calSnapshot=()=>{const p=JSON.parse(localStorage.getItem('argus-calendar-v
 const calEqual=(a,b)=>JSON.stringify(Object.keys(a||{}).sort().map(k=>[k,a[k].name,a[k].done]))===JSON.stringify(Object.keys(b||{}).sort().map(k=>[k,b[k].name,b[k].done]));
 function stopCalConflict(message){calAuto.checked=false;localStorage.setItem(calOpt(),'no');clearInterval(calTimer);calStatus.textContent=message;}
 async function autoCalendar(){
+ if(!legacyOwnerMatches())return;
  const user=activeUser,epoch=profileEpoch;if(!user||recovery||!calAuto.checked||calBusy||!navigator.onLine)return;
  calBusy=true;
  try{
@@ -181,10 +184,11 @@ async function autoCalendar(){
  }
  }catch(e){if(epoch===profileEpoch)calStatus.textContent=e.message||'Automatic calendar upload failed.';}finally{calBusy=false;}
 }
-function startCalAuto(){clearInterval(calTimer);calBase=null;calRemote=null;calAuto.checked=!!activeUser&&localStorage.getItem(calOpt())==='yes';if(calAuto.checked){calTimer=setInterval(autoCalendar,15000);setTimeout(autoCalendar,0);}}
-calAuto.onchange=()=>{if(!activeUser)return;if(calAuto.checked&&!confirm('Automatically upload this browser’s calendar to your account? Local calendar data is shared on this browser.'))calAuto.checked=false;localStorage.setItem(calOpt(),calAuto.checked?'yes':'no');startCalAuto();};
+function startCalAuto(){clearInterval(calTimer);calBase=null;calRemote=null;calAuto.checked=legacyOwnerMatches()&&localStorage.getItem(calOpt())==='yes';if(calAuto.checked){calTimer=setInterval(autoCalendar,15000);setTimeout(autoCalendar,0);}}
+calAuto.onchange=()=>{if(!legacyOwnerMatches()){calAuto.checked=false;return;}if(calAuto.checked&&!confirm('Automatically upload this browser’s calendar to your account? Local calendar data is shared on this browser.'))calAuto.checked=false;localStorage.setItem(calOpt(),calAuto.checked?'yes':'no');startCalAuto();};
 window.addEventListener('online',autoCalendar);
 async function calendarAction(upload){
+ if(!legacyOwnerMatches())return;
  const user=activeUser,epoch=profileEpoch;if(!user||recovery||calBusy)return;
  calBusy=true;
  const controls=[...calPanel.querySelectorAll('button')];controls.forEach(b=>b.disabled=true);
@@ -208,6 +212,7 @@ const logCanonical=x=>Array.isArray(x)?x.map(logCanonical):x&&typeof x==='object
 const logEqual=(a,b)=>JSON.stringify(logCanonical(a))===JSON.stringify(logCanonical(b));
 function stopLogConflict(message){logAuto.checked=false;localStorage.setItem(logOpt(),'no');clearInterval(logTimer);logStatus.textContent=message;}
 async function autoLogs(){
+ if(!legacyOwnerMatches())return;
  const user=activeUser,epoch=profileEpoch;if(!user||recovery||!logAuto.checked||logBusy||!navigator.onLine)return;
  logBusy=true;
  try{
@@ -225,10 +230,11 @@ async function autoLogs(){
  }
  }catch(e){if(epoch===profileEpoch)logStatus.textContent=e.message||'Automatic training logs upload failed.';}finally{logBusy=false;}
 }
-function startLogAuto(){clearInterval(logTimer);logBase=null;logRemote=null;logAuto.checked=!!activeUser&&localStorage.getItem(logOpt())==='yes';if(logAuto.checked){logTimer=setInterval(autoLogs,15000);setTimeout(autoLogs,0);}}
-logAuto.onchange=()=>{if(!activeUser)return;if(logAuto.checked&&!confirm('Automatically upload this browser’s training logs to your account? Local training logs data is shared on this browser.'))logAuto.checked=false;localStorage.setItem(logOpt(),logAuto.checked?'yes':'no');startLogAuto();};
+function startLogAuto(){clearInterval(logTimer);logBase=null;logRemote=null;logAuto.checked=legacyOwnerMatches()&&localStorage.getItem(logOpt())==='yes';if(logAuto.checked){logTimer=setInterval(autoLogs,15000);setTimeout(autoLogs,0);}}
+logAuto.onchange=()=>{if(!legacyOwnerMatches()){logAuto.checked=false;return;}if(logAuto.checked&&!confirm('Automatically upload this browser’s training logs to your account? Local training logs data is shared on this browser.'))logAuto.checked=false;localStorage.setItem(logOpt(),logAuto.checked?'yes':'no');startLogAuto();};
 window.addEventListener('online',autoLogs);
 async function logAction(upload){
+ if(!legacyOwnerMatches())return;
  const user=activeUser,epoch=profileEpoch;if(!user||recovery||logBusy)return;
  logBusy=true;
  const controls=[...logPanel.querySelectorAll('button')];controls.forEach(b=>b.disabled=true);
@@ -252,6 +258,7 @@ const wellCanonical=x=>Array.isArray(x)?x.map(wellCanonical):x&&typeof x==='obje
 const wellEqual=(a,b)=>JSON.stringify(wellCanonical(a))===JSON.stringify(wellCanonical(b));
 function stopWellConflict(message){wellAuto.checked=false;localStorage.setItem(wellOpt(),'no');clearInterval(wellTimer);wellnessStatus.textContent=message;}
 async function autoWellness(){
+ if(!legacyOwnerMatches())return;
  const user=activeUser,epoch=profileEpoch;if(!user||recovery||!wellAuto.checked||wellBusy||!navigator.onLine)return;
  wellBusy=true;
  try{
@@ -269,10 +276,11 @@ async function autoWellness(){
  }
  }catch(e){if(epoch===profileEpoch)wellnessStatus.textContent=e.message||'Automatic wellness data upload failed.';}finally{wellBusy=false;}
 }
-function startWellAuto(){clearInterval(wellTimer);wellBase=null;wellRemote=null;wellAuto.checked=!!activeUser&&localStorage.getItem(wellOpt())==='yes';if(wellAuto.checked){wellTimer=setInterval(autoWellness,15000);setTimeout(autoWellness,0);}}
-wellAuto.onchange=()=>{if(!activeUser)return;if(wellAuto.checked&&!confirm('Automatically upload personal health and wellness information to your cloud account? Local data is shared on this browser.'))wellAuto.checked=false;localStorage.setItem(wellOpt(),wellAuto.checked?'yes':'no');startWellAuto();};
+function startWellAuto(){clearInterval(wellTimer);wellBase=null;wellRemote=null;wellAuto.checked=legacyOwnerMatches()&&localStorage.getItem(wellOpt())==='yes';if(wellAuto.checked){wellTimer=setInterval(autoWellness,15000);setTimeout(autoWellness,0);}}
+wellAuto.onchange=()=>{if(!legacyOwnerMatches()){wellAuto.checked=false;return;}if(wellAuto.checked&&!confirm('Automatically upload personal health and wellness information to your cloud account? Local data is shared on this browser.'))wellAuto.checked=false;localStorage.setItem(wellOpt(),wellAuto.checked?'yes':'no');startWellAuto();};
 window.addEventListener('online',autoWellness);
 async function wellnessAction(upload){
+ if(!legacyOwnerMatches())return;
  const user=activeUser,epoch=profileEpoch;if(!user||recovery||wellBusy)return;
  wellBusy=true;
  const controls=[...wellnessPanel.querySelectorAll('button')];controls.forEach(b=>b.disabled=true);
@@ -283,7 +291,14 @@ async function wellnessAction(upload){
 }
 wellnessPanel.querySelector('[data-well-save]').onclick=()=>wellnessAction(true);
 wellnessPanel.querySelector('[data-well-restore]').onclick=()=>wellnessAction(false);
+// Shared legacy data must never be automatically uploaded under a different account.
+const legacyOwnerKey='account-legacy-owner';
+function legacyOwnerMatches(){return !!activeUser&&localStorage.getItem(legacyOwnerKey)===activeUser.id;}
+const legacyNotice=document.createElement('div');legacyNotice.className='argus-cloud-profile';legacyNotice.hidden=true;legacyNotice.innerHTML='<h3>Local data ownership</h3><p>Legacy training, calendar and wellness data is shared on this browser. Automatic uploads are blocked until you confirm ownership. Do not claim data belonging to someone else.</p><button type="button">Confirm local data belongs to me</button>';root.append(legacyNotice);
+legacyNotice.querySelector('button').onclick=()=>{if(!activeUser)return;if(!confirm('Confirm that all shared local preferences, calendar, training and wellness records belong to your account. This does not transfer or erase data.'))return;localStorage.setItem(legacyOwnerKey,activeUser.id);legacyNotice.hidden=true;startPrefAuto();startCalAuto();startLogAuto();startWellAuto();};
 function show(session){
+ legacyNotice.hidden=!session?.user||localStorage.getItem(legacyOwnerKey)===session.user.id;
+
  wellnessPanel.hidden=!session?.user||recovery;if(session?.user?.id!==activeUser?.id)wellnessStatus.textContent='';
 
  logPanel.hidden=!session?.user||recovery;if(session?.user?.id!==activeUser?.id)logStatus.textContent='';
