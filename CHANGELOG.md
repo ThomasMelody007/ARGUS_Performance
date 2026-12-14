@@ -12,6 +12,25 @@ This history follows the development stages and preview milestones rather than i
 - v2.0.0: installable PWA improvements, desktop and iPhone home-screen testing.
 - Keep development separate from main until testing; record implemented features and limitations in each version section.
 
+## v1.6.0 — ARGUS AI Personal Performance Assistant (planned)
+
+Approved design: dark floating bottom-right chat button, expandable chat panel, personalised greeting, capability prompts, message composer and close control. Responsive desktop and mobile layout.
+
+| Stage | Feature | Status |
+| --- | --- | --- |
+| 1 | Floating chat interface and suggested prompts | Planned |
+| 2 | Secure server-side AI model connection and general chat | Planned |
+| 3 | Opt-in personal context and privacy controls | Planned |
+| 4 | Training readiness and recovery analysis | Planned |
+| 5 | Personalised workout and training plan generation | Planned |
+| 6 | Supplement review and evidence-aware guidance | Planned |
+| 7 | Nutrition and meal analysis | Planned |
+| 8 | Confirmed app actions: add workouts and modify plans or entries | Planned |
+| 9 | Progress analysis and conversational history | Planned |
+| 10 | Safety boundaries, cost controls, testing and release | Planned |
+
+Suggested prompts: Am I ready to train today? Build me a workout. Review my supplements. Analyse my recovery. Review my nutrition. General conversational questions also supported. No automatic medical clearance, prescription changes or unconfirmed app writes. Model provider and costs not selected. No browser-exposed API keys.
+
 ## v1.4.1 — Advanced Supplement Tracking (in development)
 
 | Stage | Feature | Status |
@@ -51,6 +70,8 @@ This history follows the development stages and preview milestones rather than i
 - Stage 8 UI follow-up: five responsive Nutrition tabs, keyboard navigation, safety warning shortcut and camera cleanup when switching tabs. Existing storage keys retained. Browser regression testing pending.
 
 - Stage 8 follow-up: vitamin D IU conversion, invalid ingredient row detection, product-ID duplicate detection, recorded ingredient snapshots for new intake logs, selected UK medication aliases and expandable evidence sections. Historical logs without snapshots remain unknown; source verification and browser tests pending.
+
+- Stage 8 follow-up: outcome-specific evidence summaries and safer evidence lookup. Formal evidence grading, independent source verification and browser validation remain pending.
 
 ## v1.4.0 — Advanced Nutrition (release candidate; not released)
 
