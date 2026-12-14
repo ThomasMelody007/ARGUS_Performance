@@ -237,7 +237,24 @@ async function logAction(upload){
 }
 logPanel.querySelector('[data-log-save]').onclick=()=>logAction(true);
 logPanel.querySelector('[data-log-restore]').onclick=()=>logAction(false);
+const wellnessPanel=document.createElement('div');wellnessPanel.hidden=true;wellnessPanel.className='argus-cloud-profile';wellnessPanel.innerHTML='<h3>Cloud wellness</h3><p>Optional backup of recovery metrics, water history, nutrition weight and shopping list. This includes personal health information. Local data is shared on this browser. Hydration goal is backed up under Cloud preferences.</p><button type="button" data-well-save>Save wellness to cloud</button><button type="button" data-well-restore>Restore cloud wellness</button><p role="status"></p>';root.append(wellnessPanel);
+const wellnessStatus=wellnessPanel.querySelector('[role=status]');
+const wellnessKey=k=>['argus-recoveryLogs','argus-shopping','argus-nutritionWeight'].includes(k)||/^argus-water:\d{4}-\d{1,2}-\d{1,2}$/.test(k);
+function wellnessSnapshot(){return Object.fromEntries(Object.keys(localStorage).filter(wellnessKey).map(k=>[k,localStorage.getItem(k)]));}
+function validWellness(p){if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).length>10000)return false;return Object.entries(p).every(([k,v])=>{if(!wellnessKey(k)||typeof v!=='string'||v.length>2000000)return false;if(k==='argus-nutritionWeight')return v===''||(Number.isFinite(Number(v))&&Number(v)>0&&Number(v)<=1000);try{const a=JSON.parse(v);if(!Array.isArray(a)||a.length>20000)return false;if(k==='argus-shopping')return a.every(x=>x&&typeof x.name==='string'&&typeof x.done==='boolean');if(k==='argus-recoveryLogs')return a.every(x=>x&&typeof x.date==='string'&&Number.isFinite(Date.parse(x.date))&&['recovery','hr','hrv','sleep'].every(m=>x[m]===undefined||Number.isFinite(x[m])));return a.every(x=>Number.isFinite(x)&&x>0);}catch(e){return false;}});}
+async function wellnessAction(upload){
+ const user=activeUser,epoch=profileEpoch;if(!user||recovery)return;
+ const controls=[...wellnessPanel.querySelectorAll('button')];controls.forEach(b=>b.disabled=true);
+ try{
+ if(upload){const payload=wellnessSnapshot();if(!validWellness(payload))throw Error('Invalid local wellness data');if(!confirm('Upload personal wellness information and replace the cloud wellness backup for '+user.email+'?'))return;const {error}=await client.from('argus_wellness').upsert({user_id:user.id,payload,updated_at:new Date().toISOString()});if(error)throw error;if(epoch===profileEpoch)wellnessStatus.textContent='Wellness data saved to cloud.';}
+ else{const {data,error}=await client.from('argus_wellness').select('payload').eq('user_id',user.id).maybeSingle();if(error)throw error;if(epoch!==profileEpoch)return;if(!data){wellnessStatus.textContent='No cloud wellness backup yet.';return;}if(!validWellness(data.payload))throw Error('Invalid cloud wellness data');if(!confirm('Replace local recovery, hydration history, nutrition weight and shopping list? Back up local data first. The page will reload.'))return;const old=wellnessSnapshot();try{for(const k of Object.keys(old))if(!(k in data.payload))localStorage.removeItem(k);for(const [k,v] of Object.entries(data.payload))localStorage.setItem(k,v);}catch(e){for(const k of Object.keys(wellnessSnapshot()))localStorage.removeItem(k);for(const [k,v] of Object.entries(old))localStorage.setItem(k,v);throw e;}location.reload();}
+ }catch(e){if(epoch===profileEpoch)wellnessStatus.textContent=e.message||'Wellness sync failed.';}finally{controls.forEach(b=>b.disabled=false);}
+}
+wellnessPanel.querySelector('[data-well-save]').onclick=()=>wellnessAction(true);
+wellnessPanel.querySelector('[data-well-restore]').onclick=()=>wellnessAction(false);
 function show(session){
+ wellnessPanel.hidden=!session?.user||recovery;if(session?.user?.id!==activeUser?.id)wellnessStatus.textContent='';
+
  logPanel.hidden=!session?.user||recovery;if(session?.user?.id!==activeUser?.id)logStatus.textContent='';
 
  calPanel.hidden=!session?.user||recovery;if(session?.user?.id!==activeUser?.id)calStatus.textContent='';
