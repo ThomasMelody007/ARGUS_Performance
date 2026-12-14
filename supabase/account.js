@@ -56,6 +56,14 @@ auto.onchange=()=>{if(!activeUser)return;if(auto.checked&&!confirm('Enable autom
 window.addEventListener('argus:workouts-changed',scheduleSync);
 window.addEventListener('online',scheduleSync);
 syncButton.onclick=()=>runSync(true);
+const conflictPanel=document.createElement('div');conflictPanel.className='argus-cloud-profile';conflictPanel.hidden=true;root.append(conflictPanel);
+function displayWorkoutConflicts(items,user,epoch){
+ conflictPanel.replaceChildren();conflictPanel.hidden=!items.length;
+ if(!items.length)return;
+ const h=document.createElement('h3');h.textContent='Workout conflicts';conflictPanel.append(h);
+ for(const {id,l,r} of items){const row=document.createElement('div'),label=document.createElement('p');label.textContent=(l?.Name||r?.payload?.Name||id)+' — '+(r?.deleted?'Deleted in cloud':'Different local and cloud versions');row.append(label);
+ for(const choice of ['Keep cloud version','Keep local as a new workout']){if(choice.startsWith('Keep local')&&!l)continue;const b=document.createElement('button');b.type='button';b.textContent=choice;b.onclick=()=>{if(epoch!==profileEpoch||activeUser?.id!==user.id||syncing)return;if(!confirm(choice+'?'))return;try{const key=window.argusWorkoutKey(),records=JSON.parse(localStorage.getItem(key)||'[]'),current=records.find(x=>x.id===id);if(JSON.stringify(current)!==JSON.stringify(l))throw Error('Local workout changed. Sync again first.');const next=records.filter(x=>x.id!==id);if(r&&!r.deleted)next.push(r.payload);if(choice.startsWith('Keep local'))next.push({...l,id:crypto.randomUUID()});localStorage.setItem(key,JSON.stringify(next));window.dispatchEvent(new Event('argus:cloud-workouts'));row.remove();if(!conflictPanel.querySelector('button'))conflictPanel.hidden=true;syncStatus.textContent='Conflict resolved locally. Run sync again.';}catch(e){syncStatus.textContent=e.message;}};row.append(b);}conflictPanel.append(row);}
+}
 async function runSync(manual){
  const user=activeUser,epoch=profileEpoch;if(!user||recovery)return;
  if(syncing){queued=true;return;}if(!navigator.onLine){syncStatus.textContent='Offline — workouts remain saved locally.';return;}
@@ -69,27 +77,28 @@ async function runSync(manual){
  const base=JSON.parse(localStorage.getItem(metaKey)||'{}');
  const remote=new Map();
  for(let i=0;;i+=100){const {data,error}=await client.from('argus_workouts').select('workout_id,payload,revision,deleted').eq('user_id',user.id).order('workout_id').range(i,i+99);if(error)throw error;if(epoch!==profileEpoch)return;for(const row of data){if(!valid(row.payload)||row.payload.id!==row.workout_id||!Number.isSafeInteger(row.revision))throw Error('Invalid cloud workout');remote.set(row.workout_id,row);}if(data.length<100)break;}
- const own=new Map(local.map(x=>[x.id,x])),next=[],meta=Object.create(null);let changes=0,conflicts=0;
+ const own=new Map(local.map(x=>[x.id,x])),next=[],meta=Object.create(null);let changes=0,conflicts=0;const conflictItems=[];
  for(const id of new Set([...own.keys(),...remote.keys(),...Object.keys(base)])){
  if(epoch!==profileEpoch)return;
  const l=own.get(id),r=remote.get(id),b=Object.prototype.hasOwnProperty.call(base,id)?base[id]:null;
  const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
  const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
  const dirty=b&&!b.deleted?(!l||!same(l,b.payload)):!!l;
- if(r?.deleted){if(l&&dirty){conflicts++;next.push(l);if(b)meta[id]=b;continue;}meta[id]=r;continue;}
+ if(r?.deleted){if(l&&dirty){conflicts++;conflictItems.push({id,l,r});next.push(l);if(b)meta[id]=b;continue;}meta[id]=r;continue;}
  if(r&&l&&same(l,r.payload)){meta[id]=r;next.push(l);continue;}
- if(r&&b&&dirty&&r.revision!==b.revision){conflicts++;if(l)next.push(l);meta[id]=b;continue;}
- if(r&&!b&&l&&!same(l,r.payload)){conflicts++;next.push(l);continue;}
+ if(r&&b&&dirty&&r.revision!==b.revision){conflicts++;conflictItems.push({id,l,r});if(l)next.push(l);meta[id]=b;continue;}
+ if(r&&!b&&l&&!same(l,r.payload)){conflicts++;conflictItems.push({id,l,r});next.push(l);continue;}
  if(r&&b&&dirty||!r&&l){
  const payload=l||r.payload,deleted=!l;
  const {data,error}=await client.rpc('argus_apply_workout',{p_id:id,p_expected:r?.revision||0,p_payload:payload,p_deleted:deleted});if(error)throw error;if(epoch!==profileEpoch)return;
- if(!data){conflicts++;if(l)next.push(l);if(b)meta[id]=b;continue;}
+ if(!data){conflicts++;conflictItems.push({id,l,r});if(l)next.push(l);if(b)meta[id]=b;continue;}
  meta[id]={workout_id:id,payload,revision:(r?.revision||0)+1,deleted};if(l)next.push(l);changes++;continue;
  }
  if(r){meta[id]=r;next.push(r.payload);}else if(l)next.push(l);
  }
  if(epoch!==profileEpoch)return;if(localStorage.getItem(key)!==raw)throw Error('Local workouts changed during sync; retry');
  const oldMeta=localStorage.getItem(metaKey);try{localStorage.setItem(key,JSON.stringify(next));localStorage.setItem(metaKey,JSON.stringify(meta));}catch(e){if(raw===null)localStorage.removeItem(key);else localStorage.setItem(key,raw);if(oldMeta===null)localStorage.removeItem(metaKey);else localStorage.setItem(metaKey,oldMeta);throw e;}if(JSON.stringify(next)!==JSON.stringify(local))window.dispatchEvent(new Event('argus:cloud-workouts'));
+ displayWorkoutConflicts(conflictItems,user,epoch);
  syncStatus.textContent='Sync completed '+new Date().toLocaleString()+' — '+changes+' changes submitted; '+conflicts+' conflicts (review before retrying).';
  }catch(e){if(epoch===profileEpoch)syncStatus.textContent=(e.message||'Sync failed')+'; retry safely. Cloud upload may be partial.';}finally{syncing=false;syncButton.disabled=false;if(queued){queued=false;scheduleSync();}}
 }
@@ -334,6 +343,7 @@ const updates={...p.values,[key]:JSON.stringify([...merged.values()]),[autoKey()
 const old=Object.entries(updates).map(([k])=>[k,localStorage.getItem(k)]);try{for(const [k,v] of Object.entries(updates))localStorage.setItem(k,v);}catch(e){for(const [k,v] of old){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}throw e;}location.reload();
 }catch(e){alert(e.message||'Backup restoration failed');}finally{restoreAccount.value='';}};
 function show(session){
+ if(session?.user?.id!==activeUser?.id){conflictPanel.hidden=true;conflictPanel.replaceChildren();}
  restoreAccountButton.hidden=!session?.user||recovery;
 
  secureBackup.hidden=!session?.user||recovery;
