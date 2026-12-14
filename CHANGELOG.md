@@ -77,6 +77,8 @@ Suggested prompts: Am I ready to train today? Build me a workout. Review my supp
 
 - Stage 8 verification: added Node regression tests for ingredient aliases, vitamin D IU conversion, mass conversion and invalid quantities. Tests are provided but execution and browser validation are not confirmed. Correction: earlier threshold entries cite NIH references but independent source verification was not performed in that commit. Evidence summaries are descriptive, not formal GRADE ratings.
 
+- Stage 8: added GitHub Actions syntax and supplement calculation regression checks on pushes and pull requests, with manual dispatch. Passing CI results, browser tests and independent scientific verification remain pending.
+
 ## v1.4.0 — Advanced Nutrition (release candidate; not released)
 
 | Stage | Feature | Status |
