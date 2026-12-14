@@ -342,13 +342,17 @@ const key=window.argusWorkoutKey(),existing=JSON.parse(localStorage.getItem(key)
 const updates={...p.values,[key]:JSON.stringify([...merged.values()]),[autoKey()]:'no',[prefOpt()]:'no',[calOpt()]:'no',[logOpt()]:'no',[wellOpt()]:'no'};
 const old=Object.entries(updates).map(([k])=>[k,localStorage.getItem(k)]);try{for(const [k,v] of Object.entries(updates))localStorage.setItem(k,v);}catch(e){for(const [k,v] of old){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}throw e;}location.reload();
 }catch(e){alert(e.message||'Backup restoration failed');}finally{restoreAccount.value='';}};
+let startupReady=false, switching=false;
+function lockDashboard(){document.body.classList.remove("account-ready");document.getElementById("accountStartupNotice").hidden=false;}
 function show(session){
+ if(switching)return;
+ if(session?.user?.id!==activeUser?.id)lockDashboard();
  if(session?.user?.id!==activeUser?.id){conflictPanel.hidden=true;conflictPanel.replaceChildren();}
  restoreAccountButton.hidden=!session?.user||recovery;
 
  secureBackup.hidden=!session?.user||recovery;
 
- try{if(switchLegacyScope(session?.user)){location.reload();return;}}catch(e){document.querySelector('main').hidden=true;document.querySelector('nav').hidden=true;alert('Account storage could not be switched safely. Close this page and retain your backups.');return;}
+ try{if(switchLegacyScope(session?.user)){switching=true;lockDashboard();location.reload();return;}}catch(e){switching=true;lockDashboard();document.querySelector('main').hidden=true;document.querySelector('nav').hidden=true;alert('Account storage could not be switched safely. Close this page and retain your backups.');return;}
 
  legacyNotice.hidden=!session?.user||localStorage.getItem(legacyOwnerKey)===session.user.id;
 
@@ -372,6 +376,7 @@ function show(session){
  root.querySelector('[data-reset-save]').hidden=!recovery;
  for(const b of form.querySelectorAll('button:not([data-reset-save])')) b.hidden=recovery;
  email.required=!recovery; email.hidden=recovery;
+ if(startupReady&&!switching){document.body.classList.add('account-ready');document.getElementById('accountStartupNotice').hidden=true;}
 }
 async function act(action){
  if(!client)return;
@@ -395,7 +400,8 @@ try{
  const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm');
  client=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
  client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY')recovery=true;show(session);});
- show((await client.auth.getSession()).data.session);
+ const initial=await client.auth.getSession();if(initial.error)throw initial.error;show(initial.data.session);
+ if(!switching){await window.argusStartApp();startupReady=true;show(initial.data.session);}
  status.textContent='Account service ready. Cloud workout storage available. Automatic sync is optional.';
  buttons.forEach(b=>b.disabled=false);
-}catch(e){status.textContent='Account service unavailable. Guest mode remains available.';}
+}catch(e){lockDashboard();document.getElementById('accountStartupNotice').textContent='Account session could not be verified. Reconnect to the internet and reload to protect your stored data.';status.textContent='Account service unavailable.';}
