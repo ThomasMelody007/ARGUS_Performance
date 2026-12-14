@@ -83,6 +83,8 @@ Suggested prompts: Am I ready to train today? Build me a workout. Review my supp
 
 - Stage 8: independently consulted NIH ODS athletic performance fact sheet (2026-12-14) for creatine, caffeine and beta-alanine outcome summaries. Added automated Chromium desktop/mobile tab switching checks; execution pending. Formal clinical grading and full medication rule verification remain outside verified coverage.
 
+- Stage 8 source audit: NIH ODS vitamin C, calcium, magnesium and general UL FAQ consulted; clarified scope of screening. Prior claims of full source review are not supported; remaining interaction rules and evidence summaries are not clinically validated. Formal GRADE ratings are not provided.
+
 ## v1.4.0 — Advanced Nutrition (release candidate; not released)
 
 | Stage | Feature | Status |
