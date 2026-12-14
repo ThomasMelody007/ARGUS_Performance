@@ -160,6 +160,36 @@ imp.onchange=async()=>{let file=imp.files[0];if(!file)return;imported=null;if(fi
 
 const bulk=q('woBulkFile'),bulkStatus=q('woBulkStatus');let pending=[];
 function csvRows(t){let rows=[],row=[],v='',quoted=false;for(let i=0;i<t.length;i++){let c=t[i];if(c==='"'){if(quoted&&t[i+1]==='"'){v+='"';i++}else quoted=!quoted}else if(c===','&&!quoted){row.push(v);v=''}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&t[i+1]==='\n')i++;row.push(v);if(row.some(x=>x.trim()))rows.push(row);row=[];v=''}else v+=c}if(quoted)throw Error('Unclosed CSV quote');row.push(v);if(row.some(x=>x.trim()))rows.push(row);return rows}
+// WHOOP physiological cycles: explicit local import
+
+const whoopCard=document.querySelector('#fitnessIntegrations article:nth-child(3)');
+if(whoopCard){
+const panel=document.createElement('div');
+panel.innerHTML='<h4>Recovery CSV</h4><p>Import WHOOP physiological cycles. Existing recovery dates are preserved.</p><input type="file" accept=".csv" aria-label="WHOOP recovery CSV"><button type="button">Import recovery data</button><p role="status"></p>';
+whoopCard.append(panel);
+const input=panel.querySelector('input'),button=panel.querySelector('button'),status=panel.querySelector('[role=status]');
+button.onclick=async()=>{
+const file=input.files[0],scope=localStorage.getItem('account-legacy-scope');
+if(!file||file.size>5000000){status.textContent='Choose a CSV under 5 MB.';return}
+button.disabled=true;
+try{
+const rows=csvRows((await file.text()).replace(/^\uFEFF/,''));
+const h=(rows.shift()||[]).map(x=>x.trim().toLowerCase());
+const di=h.indexOf('cycle start time');
+const fields=[['recovery',h.indexOf('recovery score %'),0,100,1],['hr',h.indexOf('resting heart rate (bpm)'),20,220,1],['hrv',h.indexOf('heart rate variability (ms)'),1,500,1],['sleep',h.indexOf('asleep duration (min)'),0,24,1/60]];
+if(di<0||!fields.some(x=>x[1]>=0))throw Error('Unsupported WHOOP CSV headers.');
+if(localStorage.getItem('account-legacy-scope')!==scope)throw Error('Account changed.');
+const existing=readArray('recoveryLogs'),dates=new Set(existing.map(x=>x.date)),next=[];
+for(const row of rows){const date=(row[di]||'').trim().slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||date>localDay()||dates.has(date))continue;
+const entry={id:crypto.randomUUID(),date,source:'WHOOP'};
+for(const [key,i,min,max,factor] of fields){if(i<0||!row[i]?.trim())continue;const v=Number(row[i])*factor;if(Number.isFinite(v)&&v>=min&&v<=max)entry[key]=v}
+if(Object.keys(entry).length===3)continue;dates.add(date);next.push(entry)}
+if(!next.length){status.textContent='No new valid recovery dates.';return}
+if(!confirm('Import '+next.length+' recovery records into this profile?'))return;
+save('recoveryLogs',JSON.stringify([...existing,...next]));analyticsRender();overviewStats();status.textContent='Imported '+next.length+' recovery dates.';
+}catch(e){status.textContent=e.message}finally{button.disabled=false}
+};
+}
 function normalized(a,source,name){let date=localDay(new Date(a.start)),s=Math.round(a.sec),d=Number(a.km??0);if(!Number.isFinite(Date.parse(a.start))||date>today()||!Number.isFinite(s)||s<=0||!Number.isFinite(d)||d<0)throw Error('Invalid date, duration or distance');return {id:Date.now()+'-'+Math.random().toString(36).slice(2),Name:String(name||a.sport).slice(0,120),Date:date,Sport:a.sport,Source:source,Time:duration(s),Distance:String(d),Unit:'km',HR:a.hr>0?String(Math.round(a.hr)):'',MaxHR:a.max>0?String(Math.round(a.max)):'',Calories:a.cal!=null&&a.cal>=0?String(Math.round(a.cal)):'',Effort:'',Watts:a.watts>0?String(a.watts):'',Stroke:a.stroke>0?String(a.stroke):'',Exercises:'',Notes:'',seconds:s,km:d,imported:{start:a.start,points:(a.points||[]).filter((_,i)=>i%Math.max(1,Math.ceil(a.points.length/2000))===0),laps:a.laps||[]}}}
 function sportGuess(v){v=String(v||'').toLowerCase();if(/row/.test(v))return 'Rowing';if(/run|jog/.test(v))return 'Running';if(/walk|hike/.test(v))return 'Walking';if(/cycl|bike/.test(v))return 'Cycling';if(/swim/.test(v))return 'Swimming';if(/strength|weight|functionaltraining/.test(v))return 'Strength training';if(/golf/.test(v))return 'Golf';if(/yoga|mobility/.test(v))return 'Mobility';return 'Other'}
 function parseCSV(t,source){let rows=csvRows(t.replace(/^\uFEFF/,'')),headers=rows.shift()?.map(x=>x.trim().toLowerCase());if(!headers)throw Error('Empty CSV');let out=[];for(let row of rows){if(!row.some(v=>v.trim()))continue;let o=Object.fromEntries(headers.map((h,i)=>[h,row[i]||''])),get=(...keys)=>keys.map(k=>o[k]).find(x=>x!==undefined&&x!=='')||'',n=(...keys)=>{let v=get(...keys);return v===''?null:Number(v)},start=get('workout start time','start time','date','start date','activity date'),end=get('workout end time','end time'),sec=n('duration (sec)','duration (seconds)','seconds');if(sec==null){let mins=n('duration (min)','duration (minutes)','duration minutes','duration (mins)');if(mins!=null)sec=mins*60;else if(end&&start)sec=(Date.parse(end)-Date.parse(start))/1000;else{let v=get('time','duration');if(/^\d+:\d{2}(:\d{2})?$/.test(v))sec=v.split(':').map(Number).reduce((a,b)=>a*60+b,0)}}let km=n('distance (km)','distance km');if(km==null){let m=n('distance (m)','distance (meters)','distance (metres)','distance');km=m==null?0:m/1000}let sport=source==='Concept2'?'Rowing':sportGuess(get('activity name','activity type','sport','workout type'));out.push(normalized({start,sec,km,sport,hr:n('average hr (bpm)','average heart rate (bpm)','average heart rate','avg hr','avg heart rate'),max:n('max hr (bpm)','max heart rate (bpm)','max heart rate'),cal:n('energy burned (cal)','energy burned (kcal)','calories'),watts:n('average watts','watts'),stroke:n('stroke rate','spm')},source,get('activity name','workout name')||sport))}return out}
