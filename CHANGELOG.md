@@ -23,7 +23,7 @@ This history follows the development stages and preview milestones rather than i
 | 5 | Custom foods and meals | Implemented; browser testing pending |
 | 6 | Nutrition history and graphs | Implemented; browser testing pending |
 | 7 | Training-day nutrition recommendations | Implemented; browser testing pending |
-| 8 | Cloud synchronisation | Planned |
+| 8 | Cloud synchronisation | Integrated with existing wellness sync; live testing pending |
 | 9 | Changelog and validation | Planned |
 
 - Added the approved diary layout, date navigation, manual food entry, editing, copying and deletion.
@@ -39,6 +39,8 @@ This history follows the development stages and preview milestones rather than i
 - Stage 6: 7/30/90-day nutrition history, logged-day averages, calorie bars, macro trends, daily diary shortcuts and dated bodyweight records. Missing or incomplete nutrient data is excluded from averages. Historical target snapshots and browser testing remain pending.
 
 - Stage 7: date-specific nutrition guidance using calendar, central workout records, recovery logs and diary context; manual session, duration and conditions overrides. Advisory only; no automatic target changes or live weather integration. Browser testing pending.
+
+- Stage 8: added food diary, targets, day types, saved food/meal library and bodyweight history to existing account-scoped wellness backup, validation, restore and opt-in automatic sync. Reuses existing argus_wellness table and row-level security; snapshot conflicts require manual review, not entry-level merge. Existing cloud schema and cross-device behaviour require live verification. Offline account startup limitations remain.
 
 ## v1.3.0 — Adaptive training (in development)
 
