@@ -12,6 +12,12 @@ This history follows the development stages and preview milestones rather than i
 - v2.0.0: installable PWA improvements, desktop and iPhone home-screen testing.
 - Keep development separate from main until testing; record implemented features and limitations in each version section.
 
+## v1.3.0 — Adaptive training (in development)
+- Added recovery-aware advisory recommendations based on today's recovery and sleep records.
+- Added rolling seven-day training duration comparisons and sport breakdowns from the central workout database.
+- Display existing personal training goal and recent running distance with a settings shortcut.
+- Recommendations do not automatically change schedules; browser testing remains outstanding.
+
 ## v1.2.0 — Fitness integrations (in development)
 - Added a central fitness integrations hub in Performance for Garmin, Strava, WHOOP, Concept2 and Apple Health.
 - Linked provider cards to existing single-file or bulk import controls.
@@ -23,6 +29,7 @@ This history follows the development stages and preview milestones rather than i
 - Added Concept2 Logbook CSV import shortcut, source selection and export guidance. Automatic API synchronisation remains unconfigured.
 - Added provider-specific saved import history with workout counts and latest activity dates.
 - Recheck duplicates against existing workouts and within the pending batch immediately before bulk save.
+- Added integration status settings, Apple Health export guidance and account settings shortcut.
 - Browser interaction testing remains outstanding.
 
 ## v1.1.1 — Seamless Cloud Sync (in development)
