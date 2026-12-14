@@ -316,8 +316,26 @@ function switchLegacyScope(user){
 }
 // Export only the active account, including its separately stored central workouts.
 const secureBackup=document.createElement('button');secureBackup.type='button';secureBackup.textContent='Download account backup';root.append(secureBackup);
-secureBackup.onclick=()=>{if(!activeUser||!legacyOwnerMatches())return;const values=Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith('argus-')&&k!=='argus-workouts-v1'&&!k.startsWith('argus-auto-sync:')).map(k=>[k,localStorage.getItem(k)]));const payload={format:'argus-account-backup',version:1,created:new Date().toISOString(),values,workouts:JSON.parse(localStorage.getItem(window.argusWorkoutKey())||'[]')};const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='argus-account-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+secureBackup.onclick=()=>{if(!activeUser||!legacyOwnerMatches())return;const values=Object.fromEntries(Object.keys(localStorage).filter(k=>prefKeys.includes(k)||wellnessKey(k)||k==='argus-calendar-v1'||logKeys.some(x=>k==='argus-'+x)||/^argus-(week|check[0-7][0-3])$/.test(k)).map(k=>[k,localStorage.getItem(k)]));const payload={format:'argus-account-backup',version:1,created:new Date().toISOString(),values,workouts:JSON.parse(localStorage.getItem(window.argusWorkoutKey())||'[]')};const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='argus-account-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+const restoreAccount=document.createElement('input');restoreAccount.type='file';restoreAccount.accept='.json,application/json';restoreAccount.hidden=true;root.append(restoreAccount);
+const restoreAccountButton=document.createElement('button');restoreAccountButton.type='button';restoreAccountButton.textContent='Restore account backup';root.append(restoreAccountButton);
+restoreAccountButton.onclick=()=>restoreAccount.click();
+restoreAccount.onchange=async()=>{const user=activeUser,epoch=profileEpoch,file=restoreAccount.files[0];if(!user||!legacyOwnerMatches()||!file)return;
+try{if(file.size>25000000)throw Error('Backup too large');const p=JSON.parse(await file.text());if(epoch!==profileEpoch||!legacyOwnerMatches())return;
+const allowed=k=>prefKeys.includes(k)||wellnessKey(k)||k==='argus-calendar-v1'||logKeys.some(x=>k==='argus-'+x)||/^argus-(week|check[0-7][0-3])$/.test(k);
+if(p.format!=='argus-account-backup'||p.version!==1||!p.values||typeof p.values!=='object'||Array.isArray(p.values)||!Object.entries(p.values).every(([k,v])=>allowed(k)&&typeof v==='string'))throw Error('Unsupported backup contents');
+for(const [k,v] of Object.entries(p.values)){if(prefKeys.includes(k)&&!validPreference(k,v))throw Error('Invalid preference');if(wellnessKey(k)&&!validWellness({[k]:v}))throw Error('Invalid wellness data');if(k==='argus-calendar-v1'&&!validCalendar(JSON.parse(v)))throw Error('Invalid calendar');}
+const logs=Object.fromEntries(logKeys.map(k=>[k,JSON.parse(p.values['argus-'+k]||'[]')]));if(!validLogs(logs))throw Error('Invalid training logs');
+if(!Array.isArray(p.workouts)||!p.workouts.every(x=>x&&typeof x.id==='string'&&x.id.length>0&&x.id.length<=200&&typeof x.Date==='string'&&typeof x.Sport==='string'&&Number.isFinite(x.seconds)&&x.seconds>0&&Number.isFinite(x.km)&&x.km>=0))throw Error('Invalid workouts');
+if(syncing||prefBusy||calBusy||logBusy||wellBusy)throw Error('Wait for cloud sync to finish');
+if(!confirm('Restore backup into '+user.email+'? Existing workouts are preserved by ID; matching local settings and histories are replaced. Automatic uploads will be disabled.'))return;
+const key=window.argusWorkoutKey(),existing=JSON.parse(localStorage.getItem(key)||'[]'),merged=new Map(existing.map(x=>[x.id,x]));for(const x of p.workouts)if(!merged.has(x.id))merged.set(x.id,x);
+const updates={...p.values,[key]:JSON.stringify([...merged.values()]),[autoKey()]:'no',[prefOpt()]:'no',[calOpt()]:'no',[logOpt()]:'no',[wellOpt()]:'no'};
+const old=Object.entries(updates).map(([k])=>[k,localStorage.getItem(k)]);try{for(const [k,v] of Object.entries(updates))localStorage.setItem(k,v);}catch(e){for(const [k,v] of old){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}throw e;}location.reload();
+}catch(e){alert(e.message||'Backup restoration failed');}finally{restoreAccount.value='';}};
 function show(session){
+ restoreAccountButton.hidden=!session?.user||recovery;
+
  secureBackup.hidden=!session?.user||recovery;
 
  try{if(switchLegacyScope(session?.user)){location.reload();return;}}catch(e){document.querySelector('main').hidden=true;document.querySelector('nav').hidden=true;alert('Account storage could not be switched safely. Close this page and retain your backups.');return;}
