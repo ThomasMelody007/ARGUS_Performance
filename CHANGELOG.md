@@ -12,7 +12,7 @@ This history follows the development stages and preview milestones rather than i
 - v2.0.0: installable PWA improvements, desktop and iPhone home-screen testing.
 - Keep development separate from main until testing; record implemented features and limitations in each version section.
 
-## v1.4.0 — Advanced Nutrition (in development)
+## v1.4.0 — Advanced Nutrition (release candidate; not released)
 
 | Stage | Feature | Status |
 | --- | --- | --- |
@@ -24,10 +24,10 @@ This history follows the development stages and preview milestones rather than i
 | 6 | Nutrition history and graphs | Implemented; browser testing pending |
 | 7 | Training-day nutrition recommendations | Implemented; browser testing pending |
 | 8 | Cloud synchronisation | Integrated with existing wellness sync; live testing pending |
-| 9 | Changelog and validation | Planned |
+| 9 | Changelog and validation | Release candidate prepared; live tests pending |
 
 - Added the approved diary layout, date navigation, manual food entry, editing, copying and deletion.
-- Added portion-scaled calorie and macro totals; unknown nutrition stays unknown. Targets, online search, barcode scanning and cloud sync remain pending.
+- Added portion-scaled calorie and macro totals; unknown nutrition stays unknown. Subsequent stages add targets, online search, barcode scanning and cloud integration.
 - Local diary is included in existing full backups; browser and mobile testing pending.
 
 - Stage 3: optional editable training/rest-day calorie and macro targets, per-date day type, live progress ring and coloured macro bars. Targets and day types are included in local backups; no automatic dietary prescription or cloud sync.
@@ -41,6 +41,8 @@ This history follows the development stages and preview milestones rather than i
 - Stage 7: date-specific nutrition guidance using calendar, central workout records, recovery logs and diary context; manual session, duration and conditions overrides. Advisory only; no automatic target changes or live weather integration. Browser testing pending.
 
 - Stage 8: added food diary, targets, day types, saved food/meal library and bodyweight history to existing account-scoped wellness backup, validation, restore and opt-in automatic sync. Reuses existing argus_wellness table and row-level security; snapshot conflicts require manual review, not entry-level merge. Existing cloud schema and cross-device behaviour require live verification. Offline account startup limitations remain.
+
+- Stage 9: updated version and cache identifiers, README and release checklist; close barcode camera and lookup when changing diary dates. Live browser, provider, account isolation and cross-device tests remain release gates.
 
 ## v1.3.0 — Adaptive training (in development)
 

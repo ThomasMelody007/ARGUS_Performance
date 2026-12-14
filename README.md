@@ -2,7 +2,7 @@
 
 **Engineered for athletic development**
 
-Development version 1.3.0 — Adaptive Training
+Development version 1.4.0 — Advanced Nutrition (release candidate)
 
 A responsive personal training hub for running, rowing, strength, mobility, nutrition and recovery.
 
@@ -14,13 +14,19 @@ A responsive personal training hub for running, rowing, strength, mobility, nutr
 - Manual activity entry and FIT, TCX, GPX, CSV and Apple Health XML imports
 - Local backups and restore, nutrition recipes and hydration tracking
 
+## Advanced Nutrition
+- Daily food diary, portion-scaled calories and macros, optional training/rest targets.
+- Open Food Facts lookup and native barcode scanning where supported; manual fallback.
+- Saved foods and meal templates, 7/30/90-day trends, bodyweight history and training guidance.
+- Opt-in wellness cloud snapshots; conflicts require manual review.
+
 ## Getting started
 On Windows, install Python 3, extract the repository and run `Start-local.bat`. Open http://localhost:8782. Close the server with Ctrl+C before starting another copy.
 
 The published site is intended to be available at https://thomasmelody007.github.io/ARGUS_Performance/ after release.
 
 ## Data and limitations
-Data is stored locally in your browser. Export a full backup before clearing browser data or changing addresses. Accounts and automatic fitness synchronisation are not included. Import compatibility varies by export format; review imported totals. The hosted app supports an offline shell; live forecasts and external exercise photos require internet. Local preview caching is disabled.
+Data is stored locally in your browser. Export a full backup before clearing browser data or changing addresses. Optional Supabase accounts and wellness synchronisation are available when configured. Automatic fitness provider synchronisation is not included. Import compatibility varies by export format; review imported totals. The hosted app supports an offline shell; live forecasts and external exercise photos require internet. Local preview caching is disabled.
 
 Training guidance is general information, not medical advice.
 
