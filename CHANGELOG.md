@@ -17,6 +17,7 @@ This history follows the development stages and preview milestones rather than i
 - Linked provider cards to existing single-file or bulk import controls.
 - Clearly label manual imports and disconnected providers; automatic API connections are not implemented yet.
 - Added Strava-specific single and bulk import shortcuts, source selection and expandable export guidance. OAuth remains unconfigured.
+- Added Garmin Connect single and bulk import shortcuts with source selection and export guidance; automatic Garmin API access remains unconfigured.
 - Browser interaction testing remains outstanding.
 
 ## v1.1.1 — Seamless Cloud Sync (in development)
