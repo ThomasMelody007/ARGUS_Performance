@@ -44,6 +44,8 @@ This history follows the development stages and preview milestones rather than i
 
 - Stage 8: inventory summary redesign with real stock bars, low-stock styling and expandable controls; structured ingredient amounts, exact-name duplicate flags, planned totals and safety reference links. Automated upper-limit and medication interaction checks are not implemented; no safety certification. Browser testing pending.
 
+- Stage 8 follow-up: limited curated ingredient aliases, adult US NIH upper-limit screening for vitamin D, vitamin C, zinc and iron, ingredient-specific physiological roles, adverse effects and medication interaction reference notes. Source review, comprehensive interaction screening and browser validation remain outstanding; not a clinical checker.
+
 ## v1.4.0 — Advanced Nutrition (release candidate; not released)
 
 | Stage | Feature | Status |
