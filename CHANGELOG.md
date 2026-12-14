@@ -4,6 +4,16 @@
 
 This history follows the development stages and preview milestones rather than implying that each stage was a separately published semantic version.
 
+## v1.1.1 — Seamless Cloud Sync (in development)
+- Restore preferences, calendar and training logs at startup when local categories are empty.
+- Retrieve initial workouts with pagination, revision metadata and deleted-record filtering.
+- Offer consent-based wellness restoration without replacing existing local wellness data.
+- Add Sync Everything to merge workouts, create missing backups and flag differing snapshots.
+- Record the last successful full sync separately for each account and device.
+- Group individual cloud controls under expandable Advanced cloud settings.
+- Validate restored data, check account identity and roll back failed local writes in initial restoration paths.
+- Known limitations: differing snapshots require manual review; local defaults may prevent initial restoration; live device and conflict tests remain outstanding.
+
 ## v1.1.0 — Accounts, cloud sync and mobile
 - Added accounts, optional cloud sync, backups and workout conflict handling.
 - Improved mobile layout and installation icons.
