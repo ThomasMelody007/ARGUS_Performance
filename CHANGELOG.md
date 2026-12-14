@@ -20,7 +20,7 @@ This history follows the development stages and preview milestones rather than i
 | 2 | Supplement database and barcode scanning | Implemented; provider and browser tests pending |
 | 3 | Detailed supplement information pages | Implemented; label mapping and browser tests pending |
 | 4 | Custom supplements and saved routines | Implemented; browser testing pending |
-| 5 | Scheduling and reminders | Planned |
+| 5 | Scheduling and reminders | Implemented; notification and browser testing pending |
 | 6 | Supplement history and analytics | Planned |
 | 7 | Stock management and restock tracking | Planned |
 | 8 | Safety, interactions and ingredient duplication | Planned |
@@ -35,6 +35,8 @@ This history follows the development stages and preview milestones rather than i
 - Stage 3: structured expandable supplement profiles, HTTPS packaging image preview, separate label/evidence/provenance sections, conditional DSLD ingredient quantity and directions extraction, and ODS/NHS/UKAD/Informed Sport reference links. Evidence and safety text remains user-entered; no automatic ratings or verified interaction assessment. Live provider mapping pending.
 
 - Stage 4: personal library, favourites, archived item restoration, reusable stacks, selected-product comparison, user-defined quantities and training/rest-day filters. Stack activation updates routine settings; historical schedule snapshots and cloud sync remain pending.
+
+- Stage 5: recurring weekday schedules, optional local reminder times, upcoming/due/overdue labels and opt-in browser notifications with daily deduplication. Notifications require an open app and browser support; no background push or historical schedule snapshots yet.
 
 ## v1.4.0 — Advanced Nutrition (release candidate; not released)
 
