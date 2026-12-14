@@ -1,0 +1,25 @@
+name: Supplement safety tests
+on:
+  push:
+    branches: [development, main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  safety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node --check app.js
+      - run: node --test tests/supplement-safety.test.cjs
+
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/nutrition-browser.test.cjs
+      - run: node --test tests/training-nutrition.test.cjs
+      - run: node --input-type=module --check < supabase/account.js
+      - run: node --test tests/supplement-cloud.test.cjs

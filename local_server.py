@@ -20,7 +20,7 @@ except OSError as exc:
     raise SystemExit(1)
 
 url = f"http://localhost:{PORT}/"
-print("ARGUS Performance v1.1.0 — Accounts & Cloud Sync")
+print("ARGUS Performance v1.4.0 — Adaptive Training")
 print(f"Serving files from: {Path.cwd()}")
 print(f"ARGUS Performance: {url}")
 print("Keep this window open. Press Ctrl+C to stop.")

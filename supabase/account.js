@@ -51,7 +51,7 @@ migrate.onclick=()=>{if(!activeUser||recovery)return;try{const guest=JSON.parse(
 const autoLabel=document.createElement('label');autoLabel.style.display='flex';autoLabel.style.alignItems='center';autoLabel.innerHTML='<input type="checkbox" style="width:auto"> Enable automatic sync on this device';syncPanel.prepend(autoLabel);const auto=autoLabel.querySelector('input');
 let syncTimer, syncing=false, queued=false;
 const autoKey=()=> 'argus-auto-sync:'+activeUser?.id;
-function scheduleSync(){if(!activeUser||recovery||!auto.checked)return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>runSync(false),1500);}
+function scheduleSync(){if(!startupReady)return;if(!activeUser||recovery||!auto.checked)return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>runSync(false),1500);}
 auto.onchange=()=>{if(!activeUser)return;if(auto.checked&&!confirm('Enable automatic upload and download of new workout IDs for '+activeUser.email+' on this device? Edits and deletions are tracked after the first successful sync.')){auto.checked=false;return;}localStorage.setItem(autoKey(),auto.checked?'yes':'no');if(auto.checked)scheduleSync();else clearTimeout(syncTimer);};
 window.addEventListener('argus:workouts-changed',scheduleSync);
 window.addEventListener('online',scheduleSync);
@@ -257,12 +257,23 @@ async function logAction(upload){
 }
 logPanel.querySelector('[data-log-save]').onclick=()=>logAction(true);
 logPanel.querySelector('[data-log-restore]').onclick=()=>logAction(false);
-const wellnessPanel=document.createElement('div');wellnessPanel.hidden=true;wellnessPanel.className='argus-cloud-profile';wellnessPanel.innerHTML='<h3>Cloud wellness</h3><p>Optional backup of recovery metrics, water history, nutrition weight and shopping list. This includes personal health information. Local data is shared on this browser. Hydration goal is backed up under Cloud preferences.</p><button type="button" data-well-save>Save wellness to cloud</button><button type="button" data-well-restore>Restore cloud wellness</button><p role="status"></p>';root.append(wellnessPanel);
+const wellnessPanel=document.createElement('div');wellnessPanel.hidden=true;wellnessPanel.className='argus-cloud-profile';wellnessPanel.innerHTML='<h3>Cloud wellness</h3><p>Optional backup of recovery, hydration, food diaries, targets, saved foods and meals, supplements, intake history, routines, stock and purchases, bodyweight history and shopping lists. This includes personal health information. Data is scoped to the active account on this browser. Hydration goal is backed up under Cloud preferences.</p><button type="button" data-well-save>Save wellness to cloud</button><button type="button" data-well-restore>Restore cloud wellness</button><p role="status"></p>';root.append(wellnessPanel);
 const wellnessStatus=wellnessPanel.querySelector('[role=status]');
-const wellnessKey=k=>['argus-recoveryLogs','argus-shopping','argus-nutritionWeight'].includes(k)||/^argus-water:\d{4}-\d{1,2}-\d{1,2}$/.test(k);
+const nutritionKeys=['argus-foodDiary-v1','argus-foodTargets-v1','argus-foodDayTypes-v1','argus-foodLibrary-v1','argus-foodWeights-v1'];
+const nutritionFields=['Kcal','Protein','Carbs','Fat'],nutritionMeals=['Breakfast','Lunch','Dinner','Snacks'];
+const nutritionDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d));
+const nutritionObject=x=>x&&typeof x==='object'&&!Array.isArray(x);
+const nutritionEntry=x=>nutritionObject(x)&&typeof x.id==='string'&&x.id.length>0&&x.id.length<=200&&nutritionDate(x.date)&&nutritionMeals.includes(x.meal)&&typeof x.name==='string'&&x.name.length<=120&&Number.isFinite(x.amount)&&x.amount>0&&x.amount<=100000&&['servings','g','ml'].includes(x.unit)&&nutritionFields.every(k=>x[k]===null||Number.isFinite(x[k])&&x[k]>=0&&x[k]<=100000);
+function validNutrition(k,v){try{const a=JSON.parse(v);if(k===nutritionKeys[0])return Array.isArray(a)&&a.length<=20000&&a.every(nutritionEntry)&&new Set(a.map(x=>x.id)).size===a.length;if(k===nutritionKeys[3])return Array.isArray(a)&&a.length<=5000&&a.every(t=>nutritionObject(t)&&typeof t.id==='string'&&t.id.length<=200&&typeof t.name==='string'&&t.name.length<=120&&Array.isArray(t.items)&&t.items.length>0&&t.items.length<=20000&&t.items.every(nutritionEntry));if(!nutritionObject(a)||Object.keys(a).length>20000)return false;if(k===nutritionKeys[1])return Object.entries(a).every(([d,t])=>['training','rest'].includes(d)&&nutritionObject(t)&&Object.entries(t).every(([f,n])=>nutritionFields.includes(f)&&Number.isFinite(n)&&n>0&&n<=20000));if(k===nutritionKeys[2])return Object.entries(a).every(([d,t])=>nutritionDate(d)&&['training','rest'].includes(t));if(k===nutritionKeys[4])return Object.entries(a).every(([d,w])=>nutritionDate(d)&&Number.isFinite(w)&&w>=20&&w<=400);return false}catch(e){return false}}
+const supplementKeys=['argus-supplements-v1','argus-supplementIntake-v1','argus-supplementStacks-v1','argus-supplementDays-v1','argus-supplementStock-v1'];
+const supplementId=x=>typeof x==='string'&&x.length>0&&x.length<=200;
+const supplementQty=x=>Number.isFinite(x)&&x>0;
+const supplementProduct=x=>nutritionObject(x)&&supplementId(x.id)&&typeof x.name==='string'&&nutritionDate(x.start)&&(!x.quantity||supplementQty(x.quantity))&&(!x.weekdays||Array.isArray(x.weekdays)&&x.weekdays.every(d=>Number.isInteger(d)&&d>=0&&d<=6))&&(!x.days||['all','training','rest'].includes(x.days));
+function validSupplement(k,v){try{const a=JSON.parse(v);if(k===supplementKeys[3])return nutritionObject(a)&&Object.keys(a).length<=20000&&Object.entries(a).every(([d,t])=>nutritionDate(d)&&['training','rest'].includes(t));if(!Array.isArray(a)||a.length>20000)return false;if(k===supplementKeys[0])return a.every(supplementProduct)&&new Set(a.map(x=>x.id)).size===a.length;if(k===supplementKeys[1])return a.every(x=>nutritionObject(x)&&supplementId(x.id)&&nutritionDate(x.date)&&typeof x.name==='string'&&(x.quantity===undefined||supplementQty(x.quantity)))&&new Set(a.map(x=>JSON.stringify([x.id,x.date]))).size===a.length;if(k===supplementKeys[2])return a.every(x=>nutritionObject(x)&&supplementId(x.id)&&typeof x.name==='string'&&Array.isArray(x.items)&&x.items.every(supplementProduct))&&new Set(a.map(x=>x.id)).size===a.length;if(k===supplementKeys[4])return a.every(x=>nutritionObject(x)&&supplementId(x.id)&&nutritionDate(x.date)&&typeof x.unit==='string'&&Number.isFinite(x.quantity)&&typeof x.kind==='string'&&(x.price==null||Number.isFinite(x.price)&&x.price>=0));return false}catch(e){return false}}
+const wellnessKey=k=>supplementKeys.includes(k)||nutritionKeys.includes(k)||['argus-recoveryLogs','argus-shopping','argus-nutritionWeight'].includes(k)||/^argus-water:\d{4}-\d{1,2}-\d{1,2}$/.test(k);
 function wellnessSnapshot(){return Object.fromEntries(Object.keys(localStorage).filter(wellnessKey).map(k=>[k,localStorage.getItem(k)]));}
-function validWellness(p){if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).length>10000)return false;return Object.entries(p).every(([k,v])=>{if(!wellnessKey(k)||typeof v!=='string'||v.length>2000000)return false;if(k==='argus-nutritionWeight')return v===''||(Number.isFinite(Number(v))&&Number(v)>0&&Number(v)<=1000);try{const a=JSON.parse(v);if(!Array.isArray(a)||a.length>20000)return false;if(k==='argus-shopping')return a.every(x=>x&&typeof x.name==='string'&&typeof x.done==='boolean');if(k==='argus-recoveryLogs')return a.every(x=>x&&typeof x.date==='string'&&Number.isFinite(Date.parse(x.date))&&['recovery','hr','hrv','sleep'].every(m=>x[m]===undefined||Number.isFinite(x[m])));return a.every(x=>Number.isFinite(x)&&x>0);}catch(e){return false;}});}
-const wellAutoLabel=document.createElement('label');wellAutoLabel.innerHTML='<input type="checkbox" style="width:auto"> Automatically upload wellness changes';wellnessPanel.prepend(wellAutoLabel);const wellAuto=wellAutoLabel.querySelector('input');
+function validWellness(p){if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).length>10000)return false;return Object.entries(p).every(([k,v])=>{if(!wellnessKey(k)||typeof v!=='string'||v.length>2000000)return false;if(supplementKeys.includes(k))return validSupplement(k,v);if(nutritionKeys.includes(k))return validNutrition(k,v);if(k==='argus-nutritionWeight')return v===''||(Number.isFinite(Number(v))&&Number(v)>0&&Number(v)<=1000);try{const a=JSON.parse(v);if(!Array.isArray(a)||a.length>20000)return false;if(k==='argus-shopping')return a.every(x=>x&&typeof x.name==='string'&&typeof x.done==='boolean');if(k==='argus-recoveryLogs')return a.every(x=>x&&typeof x.date==='string'&&Number.isFinite(Date.parse(x.date))&&['recovery','hr','hrv','sleep'].every(m=>x[m]===undefined||Number.isFinite(x[m])));return a.every(x=>Number.isFinite(x)&&x>0);}catch(e){return false;}});}
+const wellAutoLabel=document.createElement('label');wellAutoLabel.innerHTML='<input type="checkbox" style="width:auto"> Automatically sync wellness, nutrition and supplement changes';wellnessPanel.prepend(wellAutoLabel);const wellAuto=wellAutoLabel.querySelector('input');
 let wellTimer,wellBusy=false,wellBase=null,wellRemote=null;
 const wellOpt=()=> 'account-wellness-auto:'+activeUser?.id;
 const wellSnapshot=()=>{const p=wellnessSnapshot();if(!validWellness(p))throw Error('Invalid local wellness data');return p;};
@@ -279,7 +290,7 @@ async function autoWellness(){
  const remote=data?.payload||{};if(!validWellness(remote))throw Error('Invalid cloud wellness data');
  if(!wellEqual(local,wellSnapshot()))return;
  if(wellBase===null){wellBase=local;wellRemote=remote;if(data&&!wellEqual(local,remote)){stopWellConflict('Local and cloud wellness data differ. Save or restore manually before enabling automatic uploads.');return;}}
- if(data&&!wellEqual(remote,wellRemote)&&wellEqual(local,wellBase)&&legacyOwnerMatches()){if(confirm('Cloud wellness data changed while local data is unchanged. Restore the cloud version now?')){for(const k of Object.keys(wellnessSnapshot()))if(!(k in remote))localStorage.removeItem(k);for(const [k,v] of Object.entries(remote))localStorage.setItem(k,v);location.reload();return;}}
+ if(data&&!wellEqual(remote,wellRemote)&&wellEqual(local,wellBase)&&legacyOwnerMatches()){if(confirm('Cloud wellness and nutrition changed while local data is unchanged. Restore the cloud version now?')){const old=wellnessSnapshot();try{for(const k of Object.keys(old))if(!(k in remote))localStorage.removeItem(k);for(const [k,v] of Object.entries(remote))localStorage.setItem(k,v);}catch(e){for(const k of Object.keys(wellnessSnapshot()))localStorage.removeItem(k);for(const [k,v] of Object.entries(old))localStorage.setItem(k,v);throw e;}location.reload();return;}}
  if(!wellEqual(remote,wellRemote)){stopWellConflict('Wellness data changed on another device. Review using manual save or restore.');return;}
  if(!data||!wellEqual(local,wellBase)){
  const updated_at=new Date().toISOString();
@@ -290,7 +301,7 @@ async function autoWellness(){
  }catch(e){if(epoch===profileEpoch)wellnessStatus.textContent=e.message||'Automatic wellness data upload failed.';}finally{wellBusy=false;}
 }
 function startWellAuto(){clearInterval(wellTimer);wellBase=null;wellRemote=null;wellAuto.checked=legacyOwnerMatches()&&localStorage.getItem(wellOpt())==='yes';if(wellAuto.checked){wellTimer=setInterval(autoWellness,15000);setTimeout(autoWellness,0);}}
-wellAuto.onchange=()=>{if(!legacyOwnerMatches()){wellAuto.checked=false;return;}if(wellAuto.checked&&!confirm('Automatically upload personal health and wellness information to your cloud account? Local data is shared on this browser.'))wellAuto.checked=false;localStorage.setItem(wellOpt(),wellAuto.checked?'yes':'no');startWellAuto();};
+wellAuto.onchange=()=>{if(!legacyOwnerMatches()){wellAuto.checked=false;return;}if(wellAuto.checked&&!confirm('Automatically upload personal health, nutrition and wellness information to your cloud account?'))wellAuto.checked=false;localStorage.setItem(wellOpt(),wellAuto.checked?'yes':'no');startWellAuto();};
 window.addEventListener('online',autoWellness);
 async function wellnessAction(upload){
  if(!legacyOwnerMatches())return;
@@ -299,7 +310,7 @@ async function wellnessAction(upload){
  const controls=[...wellnessPanel.querySelectorAll('button')];controls.forEach(b=>b.disabled=true);
  try{
  if(upload){const payload=wellnessSnapshot();if(!validWellness(payload))throw Error('Invalid local wellness data');if(!confirm('Upload personal wellness information and replace the cloud wellness backup for '+user.email+'?'))return;const {error}=await client.from('argus_wellness').upsert({user_id:user.id,payload,updated_at:new Date().toISOString()});if(error)throw error;if(epoch===profileEpoch){wellBase=payload;wellRemote=payload;wellnessStatus.textContent='Wellness data saved to cloud.';}}
- else{const {data,error}=await client.from('argus_wellness').select('payload').eq('user_id',user.id).maybeSingle();if(error)throw error;if(epoch!==profileEpoch)return;if(!data){wellnessStatus.textContent='No cloud wellness backup yet.';return;}if(!validWellness(data.payload))throw Error('Invalid cloud wellness data');if(!confirm('Replace local recovery, hydration history, nutrition weight and shopping list? Back up local data first. The page will reload.'))return;const old=wellnessSnapshot();try{for(const k of Object.keys(old))if(!(k in data.payload))localStorage.removeItem(k);for(const [k,v] of Object.entries(data.payload))localStorage.setItem(k,v);}catch(e){for(const k of Object.keys(wellnessSnapshot()))localStorage.removeItem(k);for(const [k,v] of Object.entries(old))localStorage.setItem(k,v);throw e;}location.reload();}
+ else{const {data,error}=await client.from('argus_wellness').select('payload').eq('user_id',user.id).maybeSingle();if(error)throw error;if(epoch!==profileEpoch)return;if(!data){wellnessStatus.textContent='No cloud wellness backup yet.';return;}if(!validWellness(data.payload))throw Error('Invalid cloud wellness data');if(!confirm('Replace local recovery, hydration, food diaries, targets, saved meals, bodyweight history and shopping list? Back up local data first. The page will reload.'))return;const old=wellnessSnapshot();try{for(const k of Object.keys(old))if(!(k in data.payload))localStorage.removeItem(k);for(const [k,v] of Object.entries(data.payload))localStorage.setItem(k,v);}catch(e){for(const k of Object.keys(wellnessSnapshot()))localStorage.removeItem(k);for(const [k,v] of Object.entries(old))localStorage.setItem(k,v);throw e;}location.reload();}
  }catch(e){if(epoch===profileEpoch)wellnessStatus.textContent=e.message||'Wellness sync failed.';}finally{wellBusy=false;controls.forEach(b=>b.disabled=false);}
 }
 wellnessPanel.querySelector('[data-well-save]').onclick=()=>wellnessAction(true);
@@ -342,10 +353,95 @@ const key=window.argusWorkoutKey(),existing=JSON.parse(localStorage.getItem(key)
 const updates={...p.values,[key]:JSON.stringify([...merged.values()]),[autoKey()]:'no',[prefOpt()]:'no',[calOpt()]:'no',[logOpt()]:'no',[wellOpt()]:'no'};
 const old=Object.entries(updates).map(([k])=>[k,localStorage.getItem(k)]);try{for(const [k,v] of Object.entries(updates))localStorage.setItem(k,v);}catch(e){for(const [k,v] of old){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}throw e;}location.reload();
 }catch(e){alert(e.message||'Backup restoration failed');}finally{restoreAccount.value='';}};
+
+// First-device restoration: only populate categories without meaningful local data.
+async function restoreNewDevice(user,epoch){
+ const marker='account-initial-restore:'+user.id;
+ if(localStorage.getItem(marker)==='yes'||!legacyOwnerMatches())return false;
+ const specs=[
+ ['argus_preferences',prefKeys.every(k=>localStorage.getItem(k)===null),p=>p&&typeof p==='object'&&!Array.isArray(p)&&Object.entries(p).every(([k,v])=>prefKeys.includes(k)&&validPreference(k,v)),p=>p],
+ ['argus_calendars',!Object.keys(JSON.parse(localStorage.getItem('argus-calendar-v1')||'{}')).length,validCalendar,p=>({'argus-calendar-v1':JSON.stringify(p)})],
+ ['argus_training_logs',logKeys.every(k=>JSON.parse(localStorage.getItem('argus-'+k)||'[]').length===0),validLogs,p=>Object.fromEntries(logKeys.map(k=>['argus-'+k,JSON.stringify(p[k])]))]
+ ];
+ const next={};
+ for(const [table,empty,validate,convert] of specs){
+ if(!empty)continue;
+ const {data,error}=await client.from(table).select('payload').eq('user_id',user.id).maybeSingle();
+ if(error)throw error;if(data){if(!validate(data.payload))throw Error('Invalid cloud snapshot: '+table);Object.assign(next,convert(data.payload));}
+ }
+ if(epoch!==profileEpoch||activeUser?.id!==user.id||switching)return false;
+ const old=Object.fromEntries(Object.keys(next).map(k=>[k,localStorage.getItem(k)]));
+ try{for(const [k,v] of Object.entries(next))localStorage.setItem(k,v);localStorage.setItem(marker,'yes');}
+ catch(e){for(const [k,v] of Object.entries(old)){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}throw e;}
+ return Object.keys(next).length>0;
+}
+async function retrieveInitialWellness(user,epoch){
+ const marker='account-wellness-restored:'+user.id;
+ if(localStorage.getItem(marker)==='yes'||!legacyOwnerMatches())return;
+ const before=wellnessSnapshot();
+ if(Object.keys(before).length)return;
+ const {data,error}=await client.from('argus_wellness').select('payload').eq('user_id',user.id).maybeSingle();
+ if(error)throw error;
+ if(epoch!==profileEpoch||activeUser?.id!==user.id||switching||Object.keys(wellnessSnapshot()).length)return;
+ if(!data)return;
+ if(!validWellness(data.payload))throw Error('Invalid cloud wellness snapshot');
+ if(!confirm('Restore your saved recovery, hydration, nutrition and shopping data to this device?'))return;
+ const written=[];
+ try{for(const [k,v] of Object.entries(data.payload)){localStorage.setItem(k,v);written.push(k);}localStorage.setItem(marker,'yes');}
+ catch(e){for(const k of written)localStorage.removeItem(k);throw e;}
+}
+async function retrieveInitialWorkouts(user,epoch){
+ const key='account-workouts:'+user.id, metaKey='account-revisions:'+user.id;
+ const raw=localStorage.getItem(key), oldMeta=localStorage.getItem(metaKey);
+ if(JSON.parse(raw||'[]').length||oldMeta!==null)return;
+ const rows=[],meta=Object.create(null);
+ for(let i=0;;i+=100){
+ const {data,error}=await client.from('argus_workouts').select('workout_id,payload,revision,deleted').eq('user_id',user.id).order('workout_id').range(i,i+99);
+ if(error)throw error;
+ if(epoch!==profileEpoch||switching)return;
+ for(const row of data){const p=row.payload;if(!p||typeof p.id!=='string'||p.id!==row.workout_id||!Number.isSafeInteger(row.revision)||typeof p.Date!=='string'||typeof p.Sport!=='string'||!Number.isFinite(p.seconds)||p.seconds<=0||!Number.isFinite(p.km)||p.km<0)throw Error('Invalid cloud workout');meta[p.id]=row;if(!row.deleted)rows.push(p);}
+ if(data.length<100)break;
+ }
+ if(epoch!==profileEpoch||activeUser?.id!==user.id||switching||localStorage.getItem(key)!==raw||localStorage.getItem(metaKey)!==oldMeta)return;
+ if(!Object.keys(meta).length)return;
+ try{localStorage.setItem(key,JSON.stringify(rows));localStorage.setItem(metaKey,JSON.stringify(meta));}catch(e){if(raw===null)localStorage.removeItem(key);else localStorage.setItem(key,raw);localStorage.removeItem(metaKey);throw e;}
+}
+const allPanel=document.createElement('div');allPanel.className='argus-cloud-profile';allPanel.hidden=true;allPanel.innerHTML='<h3>Cloud synchronisation</h3><button type="button">Sync Everything</button><p role="status">Ready</p>';syncPanel.before(allPanel);
+const allButton=allPanel.querySelector('button'),allStatus=allPanel.querySelector('p');
+const lastSync=document.createElement('p');allPanel.append(lastSync);
+function paintLastSync(user){const t=user&&localStorage.getItem('account-last-full-sync:'+user.id);lastSync.textContent=t?'Last successful full sync: '+new Date(t).toLocaleString():'Last successful full sync: not yet recorded';}
+allButton.onclick=async()=>{
+ const user=activeUser,epoch=profileEpoch;if(!user||!legacyOwnerMatches()||syncing||recovery||allButton.disabled)return;
+ if(!navigator.onLine){allStatus.textContent='Offline — your local data is safe. Reconnect and retry.';return;}
+ if(!confirm('Sync workouts and check all cloud backups, including wellness information? Existing differing snapshots will not be overwritten.'))return;
+ allButton.disabled=true;allStatus.textContent='Synchronising…';const results=[];
+ try{
+ await runSync(false);if(epoch!==profileEpoch)return;results.push('Workouts: '+syncStatus.textContent);
+ const specs=[
+ ['Preferences','argus_preferences',prefSnapshot,p=>p&&typeof p==='object'&&!Array.isArray(p)&&Object.entries(p).every(([k,v])=>prefKeys.includes(k)&&validPreference(k,v))],
+ ['Calendar','argus_calendars',()=>JSON.parse(localStorage.getItem('argus-calendar-v1')||'{}'),validCalendar],
+ ['Training logs','argus_training_logs',()=>Object.fromEntries(logKeys.map(k=>[k,JSON.parse(localStorage.getItem('argus-'+k)||'[]')])),validLogs],
+ ['Wellness','argus_wellness',wellnessSnapshot,validWellness]];
+ const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+ for(const [label,table,snapshot,valid] of specs){
+ if(epoch!==profileEpoch||switching)return;
+ try{const local=snapshot();if(!valid(local))throw Error('Invalid local data');
+ const {data,error}=await client.from(table).select('payload').eq('user_id',user.id).maybeSingle();if(error)throw error;if(epoch!==profileEpoch||switching)return;
+ if(JSON.stringify(canonical(local))!==JSON.stringify(canonical(snapshot())))throw Error('Local data changed during sync; retry');
+ if(data&&!valid(data.payload))throw Error('Invalid cloud snapshot; no changes made');
+ if(!data){const {error}=await client.from(table).insert({user_id:user.id,payload:local});if(error)throw error;results.push(label+': backed up');}
+ else results.push(label+': '+(JSON.stringify(canonical(local))===JSON.stringify(canonical(data.payload))?'up to date':'different — review individual controls'));
+ }catch(e){results.push(label+': '+e.message);}
+ }
+ if(epoch===profileEpoch){allStatus.textContent=results.join(' | ');if(results.some(x=>x.includes('different —')))advancedSync.open=true;if(results.length===5&&/Sync completed .*; 0 conflicts/.test(results[0])&&results.slice(1).every(x=>x.endsWith(': up to date')||x.endsWith(': backed up'))){localStorage.setItem('account-last-full-sync:'+user.id,new Date().toISOString());paintLastSync(user);}}
+ }catch(e){if(epoch===profileEpoch)allStatus.textContent=e.message;}finally{allButton.disabled=false;}
+};
+const advancedSync=document.createElement('details');advancedSync.className='argus-cloud-profile';const advancedTitle=document.createElement('summary');advancedTitle.textContent='Advanced cloud settings';advancedSync.append(advancedTitle);allPanel.after(advancedSync);for(const panel of [syncPanel,cloud,prefPanel,calPanel,logPanel,wellnessPanel])advancedSync.append(panel);
 let startupReady=false, switching=false;
 function lockDashboard(){document.body.classList.remove("account-ready");document.getElementById("accountStartupNotice").hidden=false;}
 function show(session){
  if(switching)return;
+ advancedSync.hidden=!session?.user||recovery;allPanel.hidden=!session?.user||recovery;paintLastSync(session?.user);if(session?.user?.id!==activeUser?.id)allStatus.textContent='Ready';
  if(session?.user?.id!==activeUser?.id)lockDashboard();
  if(session?.user?.id!==activeUser?.id){conflictPanel.hidden=true;conflictPanel.replaceChildren();}
  restoreAccountButton.hidden=!session?.user||recovery;
@@ -401,7 +497,7 @@ try{
  client=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
  client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY')recovery=true;show(session);});
  const initial=await client.auth.getSession();if(initial.error)throw initial.error;show(initial.data.session);
- if(!switching){await window.argusStartApp();startupReady=true;show(initial.data.session);}
- status.textContent='Account service ready. Cloud workout storage available. Automatic sync is optional.';
+ if(!switching){if(activeUser){try{await retrieveInitialWorkouts(activeUser,profileEpoch);await restoreNewDevice(activeUser,profileEpoch);await retrieveInitialWellness(activeUser,profileEpoch);}catch(e){status.textContent='Initial cloud restore failed: '+e.message;}}if(!switching){await window.argusStartApp();startupReady=true;show(initial.data.session);scheduleSync();}}
+ if(!status.textContent.startsWith('Initial cloud restore failed:'))status.textContent='Account service ready. Cloud workout storage available. Automatic sync is optional.';
  buttons.forEach(b=>b.disabled=false);
 }catch(e){lockDashboard();document.getElementById('accountStartupNotice').textContent='Account session could not be verified. Reconnect to the internet and reload to protect your stored data.';status.textContent='Account service unavailable.';}
