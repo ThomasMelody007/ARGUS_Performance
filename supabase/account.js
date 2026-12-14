@@ -397,6 +397,8 @@ async function retrieveInitialWorkouts(user,epoch){
 }
 const allPanel=document.createElement('div');allPanel.className='argus-cloud-profile';allPanel.hidden=true;allPanel.innerHTML='<h3>Cloud synchronisation</h3><button type="button">Sync Everything</button><p role="status">Ready</p>';syncPanel.before(allPanel);
 const allButton=allPanel.querySelector('button'),allStatus=allPanel.querySelector('p');
+const lastSync=document.createElement('p');allPanel.append(lastSync);
+function paintLastSync(user){const t=user&&localStorage.getItem('account-last-full-sync:'+user.id);lastSync.textContent=t?'Last successful full sync: '+new Date(t).toLocaleString():'Last successful full sync: not yet recorded';}
 allButton.onclick=async()=>{
  const user=activeUser,epoch=profileEpoch;if(!user||!legacyOwnerMatches()||syncing||recovery)return;
  if(!confirm('Sync workouts and check all cloud backups, including wellness information? Existing differing snapshots will not be overwritten.'))return;
@@ -417,14 +419,14 @@ allButton.onclick=async()=>{
  else results.push(label+': '+(JSON.stringify(canonical(local))===JSON.stringify(canonical(data.payload))?'up to date':'different — review individual controls'));
  }catch(e){results.push(label+': '+e.message);}
  }
- if(epoch===profileEpoch)allStatus.textContent=results.join(' | ');
+ if(epoch===profileEpoch){allStatus.textContent=results.join(' | ');if(results.length===5&&/Sync completed .*; 0 conflicts/.test(results[0])&&results.slice(1).every(x=>x.endsWith(': up to date')||x.endsWith(': backed up'))){localStorage.setItem('account-last-full-sync:'+user.id,new Date().toISOString());paintLastSync(user);}}
  }catch(e){if(epoch===profileEpoch)allStatus.textContent=e.message;}finally{allButton.disabled=false;}
 };
 let startupReady=false, switching=false;
 function lockDashboard(){document.body.classList.remove("account-ready");document.getElementById("accountStartupNotice").hidden=false;}
 function show(session){
  if(switching)return;
- allPanel.hidden=!session?.user||recovery;
+ allPanel.hidden=!session?.user||recovery;paintLastSync(session?.user);if(session?.user?.id!==activeUser?.id)allStatus.textContent='Ready';
  if(session?.user?.id!==activeUser?.id)lockDashboard();
  if(session?.user?.id!==activeUser?.id){conflictPanel.hidden=true;conflictPanel.replaceChildren();}
  restoreAccountButton.hidden=!session?.user||recovery;
