@@ -85,6 +85,8 @@ Suggested prompts: Am I ready to train today? Build me a workout. Review my supp
 
 - Stage 8 source audit: NIH ODS vitamin C, calcium, magnesium and general UL FAQ consulted; clarified scope of screening. Prior claims of full source review are not supported; remaining interaction rules and evidence summaries are not clinically validated. Formal GRADE ratings are not provided.
 
+- Stage 8 browser regression fix: explicitly initialise the guest application in the browser test, independent of the external account module, and wait for tab handlers before assertions. Original visibility assertions retained. CI rerun required.
+
 ## v1.4.0 — Advanced Nutrition (release candidate; not released)
 
 | Stage | Feature | Status |
