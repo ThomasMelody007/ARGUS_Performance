@@ -12,12 +12,12 @@ This history follows the development stages and preview milestones rather than i
 - v2.0.0: installable PWA improvements, desktop and iPhone home-screen testing.
 - Keep development separate from main until testing; record implemented features and limitations in each version section.
 
-## v1.4.0 — Advanced Nutrition (planned)
+## v1.4.0 — Advanced Nutrition (in development)
 
 | Stage | Feature | Status |
 | --- | --- | --- |
-| 1 | Daily food diary | Planned |
-| 2 | Calorie and macronutrient tracking | Planned |
+| 1 | Daily food diary | Implemented; browser testing pending |
+| 2 | Calorie and macronutrient tracking | Manual totals implemented; browser testing pending |
 | 3 | Personal nutritional targets | Planned |
 | 4 | Searchable food database | Planned |
 | 5 | Custom foods and meals | Planned |
@@ -25,6 +25,10 @@ This history follows the development stages and preview milestones rather than i
 | 7 | Training-day nutrition recommendations | Planned |
 | 8 | Cloud synchronisation | Planned |
 | 9 | Changelog and validation | Planned |
+
+- Added the approved diary layout, date navigation, manual food entry, editing, copying and deletion.
+- Added portion-scaled calorie and macro totals; unknown nutrition stays unknown. Targets, online search, barcode scanning and cloud sync remain pending.
+- Local diary is included in existing full backups; browser and mobile testing pending.
 
 ## v1.3.0 — Adaptive training (in development)
 
