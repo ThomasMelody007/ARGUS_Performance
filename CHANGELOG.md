@@ -89,6 +89,8 @@ Suggested prompts: Am I ready to train today? Build me a workout. Review my supp
 
 - Stage 9: supplement routines now infer day type from weekly schedule and recorded sessions, with manual override or automatic reset; selected-date training and recovery context displayed. Unknown schedules remain unknown. No automatic dosage or causal performance advice. Browser and integration tests pending.
 
+- Stage 9: pre/post-training routine status, recorded-session context, training/rest/unknown day adherence comparison, and optional-session classification. No automatic dosage or timing advice. Integration tests pending.
+
 ## v1.4.0 — Advanced Nutrition (release candidate; not released)
 
 | Stage | Feature | Status |
