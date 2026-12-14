@@ -20,7 +20,7 @@ This history follows the development stages and preview milestones rather than i
 | 2 | Calorie and macronutrient tracking | Manual totals implemented; browser testing pending |
 | 3 | Personal nutritional targets | Implemented; browser testing pending |
 | 4 | Searchable food database | Implemented; provider and camera tests pending |
-| 5 | Custom foods and meals | Planned |
+| 5 | Custom foods and meals | Implemented; browser testing pending |
 | 6 | Nutrition history and graphs | Planned |
 | 7 | Training-day nutrition recommendations | Planned |
 | 8 | Cloud synchronisation | Planned |
@@ -33,6 +33,8 @@ This history follows the development stages and preview milestones rather than i
 - Stage 3: optional editable training/rest-day calorie and macro targets, per-date day type, live progress ring and coloured macro bars. Targets and day types are included in local backups; no automatic dietary prescription or cloud sync.
 
 - Stage 4: Open Food Facts name and barcode lookup, product selection and editable per-100 g nutrition. Native browser barcode scanning where supported; manual barcode entry fallback. Provider connectivity, CORS, rate limits and device camera testing remain pending.
+
+- Stage 5: custom food library, favourites, recent entries, reusable multi-food meal/recipe templates with summed nutrition, and copying meals between dates. Local backup support; dedicated recipe serving scaling and browser validation remain pending.
 
 ## v1.3.0 — Adaptive training (in development)
 
