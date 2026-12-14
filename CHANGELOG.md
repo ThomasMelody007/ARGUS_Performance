@@ -50,6 +50,8 @@ This history follows the development stages and preview milestones rather than i
 
 - Stage 8 UI follow-up: five responsive Nutrition tabs, keyboard navigation, safety warning shortcut and camera cleanup when switching tabs. Existing storage keys retained. Browser regression testing pending.
 
+- Stage 8 follow-up: vitamin D IU conversion, invalid ingredient row detection, product-ID duplicate detection, recorded ingredient snapshots for new intake logs, selected UK medication aliases and expandable evidence sections. Historical logs without snapshots remain unknown; source verification and browser tests pending.
+
 ## v1.4.0 — Advanced Nutrition (release candidate; not released)
 
 | Stage | Feature | Status |
