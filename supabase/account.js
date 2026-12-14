@@ -195,7 +195,22 @@ async function calendarAction(upload){
 }
 calPanel.querySelector('[data-cal-save]').onclick=()=>calendarAction(true);
 calPanel.querySelector('[data-cal-restore]').onclick=()=>calendarAction(false);
+const logPanel=document.createElement('div');logPanel.hidden=true;logPanel.className='argus-cloud-profile';logPanel.innerHTML='<h3>Cloud training logs</h3><p>Back up running, rowing and gym histories. Local histories are shared on this browser. Restore replaces all three histories.</p><button type="button" data-log-save>Save training logs to cloud</button><button type="button" data-log-restore>Restore cloud training logs</button><p role="status"></p>';root.append(logPanel);
+const logStatus=logPanel.querySelector('[role=status]'),logKeys=['runLogs','rowLogs','strengthLogs'];
+function validLogs(p){return p&&typeof p==='object'&&!Array.isArray(p)&&Object.keys(p).length===3&&logKeys.every(k=>Array.isArray(p[k])&&p[k].length<=20000&&p[k].every(x=>x&&typeof x==='object'&&!Array.isArray(x)&&typeof x.date==='string'&&Number.isFinite(Date.parse(x.date))&&(k==='strengthLogs'?typeof x.name==='string'&&Number.isFinite(x.weight)&&Number.isInteger(x.set)&&Number.isInteger(x.amount):Number.isFinite(x.s)&&x.s>0&&(k==='rowLogs'?Number.isFinite(x.m)&&x.m>0:Number.isFinite(x.km)&&x.km>0))));}
+async function logAction(upload){
+ const user=activeUser,epoch=profileEpoch;if(!user||recovery)return;
+ const controls=[...logPanel.querySelectorAll('button')];controls.forEach(b=>b.disabled=true);
+ try{
+ if(upload){const payload=Object.fromEntries(logKeys.map(k=>[k,JSON.parse(localStorage.getItem('argus-'+k)||'[]')]));if(!validLogs(payload))throw Error('Invalid local training logs');if(!confirm('Replace cloud training logs for '+user.email+'?'))return;const {error}=await client.from('argus_training_logs').upsert({user_id:user.id,payload,updated_at:new Date().toISOString()});if(error)throw error;if(epoch===profileEpoch)logStatus.textContent='Training logs saved to cloud.';}
+ else{const {data,error}=await client.from('argus_training_logs').select('payload').eq('user_id',user.id).maybeSingle();if(error)throw error;if(epoch!==profileEpoch)return;if(!data){logStatus.textContent='No cloud training logs saved yet.';return;}if(!validLogs(data.payload))throw Error('Invalid cloud training logs');if(!confirm('Replace local running, rowing and gym histories? Back up local data first. The page will reload.'))return;const old=logKeys.map(k=>[k,localStorage.getItem('argus-'+k)]);try{for(const k of logKeys)localStorage.setItem('argus-'+k,JSON.stringify(data.payload[k]));}catch(e){for(const [k,v] of old){if(v===null)localStorage.removeItem('argus-'+k);else localStorage.setItem('argus-'+k,v);}throw e;}location.reload();}
+ }catch(e){if(epoch===profileEpoch)logStatus.textContent=e.message||'Training log sync failed.';}finally{controls.forEach(b=>b.disabled=false);}
+}
+logPanel.querySelector('[data-log-save]').onclick=()=>logAction(true);
+logPanel.querySelector('[data-log-restore]').onclick=()=>logAction(false);
 function show(session){
+ logPanel.hidden=!session?.user||recovery;if(session?.user?.id!==activeUser?.id)logStatus.textContent='';
+
  calPanel.hidden=!session?.user||recovery;if(session?.user?.id!==activeUser?.id)calStatus.textContent='';
 
  prefPanel.hidden=!session?.user||recovery;if(session?.user?.id!==activeUser?.id)prefStatus.textContent='';
