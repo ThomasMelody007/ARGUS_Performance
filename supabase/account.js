@@ -364,6 +364,21 @@ async function restoreNewDevice(user,epoch){
  catch(e){for(const [k,v] of Object.entries(old)){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}throw e;}
  return Object.keys(next).length>0;
 }
+async function retrieveInitialWellness(user,epoch){
+ const marker='account-wellness-restored:'+user.id;
+ if(localStorage.getItem(marker)==='yes'||!legacyOwnerMatches())return;
+ const before=wellnessSnapshot();
+ if(Object.keys(before).length)return;
+ const {data,error}=await client.from('argus_wellness').select('payload').eq('user_id',user.id).maybeSingle();
+ if(error)throw error;
+ if(epoch!==profileEpoch||activeUser?.id!==user.id||switching||Object.keys(wellnessSnapshot()).length)return;
+ if(!data)return;
+ if(!validWellness(data.payload))throw Error('Invalid cloud wellness snapshot');
+ if(!confirm('Restore your saved recovery, hydration, nutrition and shopping data to this device?'))return;
+ const written=[];
+ try{for(const [k,v] of Object.entries(data.payload)){localStorage.setItem(k,v);written.push(k);}localStorage.setItem(marker,'yes');}
+ catch(e){for(const k of written)localStorage.removeItem(k);throw e;}
+}
 async function retrieveInitialWorkouts(user,epoch){
  const key='account-workouts:'+user.id, metaKey='account-revisions:'+user.id;
  const raw=localStorage.getItem(key), oldMeta=localStorage.getItem(metaKey);
@@ -439,7 +454,7 @@ try{
  client=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
  client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY')recovery=true;show(session);});
  const initial=await client.auth.getSession();if(initial.error)throw initial.error;show(initial.data.session);
- if(!switching){if(activeUser){try{await retrieveInitialWorkouts(activeUser,profileEpoch);await restoreNewDevice(activeUser,profileEpoch);}catch(e){status.textContent='Initial cloud restore failed: '+e.message;}}if(!switching){await window.argusStartApp();startupReady=true;show(initial.data.session);scheduleSync();}}
+ if(!switching){if(activeUser){try{await retrieveInitialWorkouts(activeUser,profileEpoch);await restoreNewDevice(activeUser,profileEpoch);await retrieveInitialWellness(activeUser,profileEpoch);}catch(e){status.textContent='Initial cloud restore failed: '+e.message;}}if(!switching){await window.argusStartApp();startupReady=true;show(initial.data.session);scheduleSync();}}
  status.textContent='Account service ready. Cloud workout storage available. Automatic sync is optional.';
  buttons.forEach(b=>b.disabled=false);
 }catch(e){lockDashboard();document.getElementById('accountStartupNotice').textContent='Account session could not be verified. Reconnect to the internet and reload to protect your stored data.';status.textContent='Account service unavailable.';}
