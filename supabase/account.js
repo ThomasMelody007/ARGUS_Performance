@@ -73,9 +73,11 @@ async function runSync(manual){
  for(const id of new Set([...own.keys(),...remote.keys(),...Object.keys(base)])){
  if(epoch!==profileEpoch)return;
  const l=own.get(id),r=remote.get(id),b=Object.prototype.hasOwnProperty.call(base,id)?base[id]:null;
- const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+ const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
  const dirty=b&&!b.deleted?(!l||!same(l,b.payload)):!!l;
- if(r?.deleted){meta[id]=r;if(l&&dirty)conflicts++;continue;}
+ if(r?.deleted){if(l&&dirty){conflicts++;next.push(l);if(b)meta[id]=b;continue;}meta[id]=r;continue;}
+ if(r&&l&&same(l,r.payload)){meta[id]=r;next.push(l);continue;}
  if(r&&b&&dirty&&r.revision!==b.revision){conflicts++;if(l)next.push(l);meta[id]=b;continue;}
  if(r&&!b&&l&&!same(l,r.payload)){conflicts++;next.push(l);continue;}
  if(r&&b&&dirty||!r&&l){
@@ -87,7 +89,7 @@ async function runSync(manual){
  if(r){meta[id]=r;next.push(r.payload);}else if(l)next.push(l);
  }
  if(epoch!==profileEpoch)return;if(localStorage.getItem(key)!==raw)throw Error('Local workouts changed during sync; retry');
- localStorage.setItem(metaKey,JSON.stringify(meta));if(JSON.stringify(next)!==JSON.stringify(local)){localStorage.setItem(key,JSON.stringify(next));window.dispatchEvent(new Event('argus:cloud-workouts'));}
+ const oldMeta=localStorage.getItem(metaKey);try{localStorage.setItem(key,JSON.stringify(next));localStorage.setItem(metaKey,JSON.stringify(meta));}catch(e){if(raw===null)localStorage.removeItem(key);else localStorage.setItem(key,raw);if(oldMeta===null)localStorage.removeItem(metaKey);else localStorage.setItem(metaKey,oldMeta);throw e;}if(JSON.stringify(next)!==JSON.stringify(local))window.dispatchEvent(new Event('argus:cloud-workouts'));
  syncStatus.textContent='Sync completed '+new Date().toLocaleString()+' — '+changes+' changes submitted; '+conflicts+' conflicts (review before retrying).';
  }catch(e){if(epoch===profileEpoch)syncStatus.textContent=(e.message||'Sync failed')+'; retry safely. Cloud upload may be partial.';}finally{syncing=false;syncButton.disabled=false;if(queued){queued=false;scheduleSync();}}
 }
@@ -308,7 +310,7 @@ async function act(action){
  buttons.forEach(b=>b.disabled=true);
  try{
  let result;
- if(action==='out'){result=await client.auth.signOut();recovery=false;show(null);}
+ if(action==='out'){result=await client.auth.signOut();if(result.error)throw result.error;recovery=false;show(null);}
  else if(action==='reset'){if(!email.reportValidity())return;result=await client.auth.resetPasswordForEmail(email.value,{redirectTo:redirect});}
  else if(action==='save'){if(password.value.length<8)throw Error('Use at least 8 characters.');result=await client.auth.updateUser({password:password.value});}
  else {if(!form.reportValidity())return;const credentials={email:email.value,password:password.value};result=action==='signup'?await client.auth.signUp({...credentials,options:{emailRedirectTo:redirect}}):await client.auth.signInWithPassword(credentials);}
